@@ -61,5 +61,7 @@
   "crystal_multiplier.configuration.machine.compatSkipKeywords": "External recipe skip keywords",
   "crystal_multiplier.configuration.machine.compatSkipKeywords.tooltip": "External recipes whose file path contains one of these words are skipped. Default dust: the AE2 Lightning Tech dust recipes make powder, not crystals.",
   "crystal_multiplier.configuration.machine.compatTicksPerCycle": "Default ticks per external recipe",
-  "crystal_multiplier.configuration.machine.compatTicksPerCycle.tooltip": "Ticks one mirrored recipe needs when the source recipe has no time of its own; tier speed and baseSpeedMultiplier still apply on top."
+  "crystal_multiplier.configuration.machine.compatTicksPerCycle.tooltip": "Ticks one mirrored recipe needs when the source recipe has no time of its own; tier speed and baseSpeedMultiplier still apply on top.",
+  "crystal_multiplier.configuration.machine.autoRecipeBlacklist": "Generated recipe blacklist",
+  "crystal_multiplier.configuration.machine.autoRecipeBlacklist.tooltip": "Items listed here never get an automatically generated recipe, one modid:item per line. Matching is OR: any single hit (this list, a tool tag, a placeable block, a seed-like id) excludes the item."
 }

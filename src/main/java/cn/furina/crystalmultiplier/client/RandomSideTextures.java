@@ -1,6 +1,7 @@
 package cn.furina.crystalmultiplier.client;
 
 import com.google.gson.JsonObject;
+import com.mojang.logging.LogUtils;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -31,6 +32,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 /**
  * Gives the five non-front faces of the machine a random crystal block texture taken from the
@@ -47,14 +49,17 @@ import org.jetbrains.annotations.Nullable;
 @Mod.EventBusSubscriber(modid = "crystal_multiplier", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class RandomSideTextures {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     /** The front face in model space; the blockstate rotates the whole model around it. */
     private static final Direction FRONT = Direction.NORTH;
 
     /**
-     * Version of the saved choice. 1 = the old raw file scan (which could pick textures no model
-     * uses), 2 = textures taken from crystal block models. An older file is re-picked once.
+     * Version of the saved choice. 1 = raw file scan, 2 = model textures stored as file paths (the
+     * block atlas never resolves those, so every face silently fell back to the machine texture),
+     * 3 = model textures stored as atlas sprite names. An older file is re-picked once.
      */
-    private static final int PICK_VERSION = 2;
+    private static final int PICK_VERSION = 3;
 
     /** The five faces that get a random crystal texture, in a stable order. */
     private static final List<Direction> SIDES = List.of(Direction.UP, Direction.DOWN, Direction.EAST,
@@ -95,6 +100,7 @@ public final class RandomSideTextures {
         Map<Direction, ResourceLocation> picked = pick();
         if (!picked.isEmpty()) {
             writeChoice(picked);
+            LOGGER.info("crystal_multiplier: side textures: {}", picked);
         }
         return picked;
     }
@@ -223,12 +229,9 @@ public final class RandomSideTextures {
                 if (id == null || SKIP_NAMESPACES.contains(id.getNamespace())) {
                     continue;
                 }
-                // Model texture values look like "ae2:block/quartz_block" while the atlas key is
-                // "ae2:textures/block/quartz_block.png"; normalise once here.
-                String texPath = id.getPath();
-                if (!texPath.startsWith("textures/")) {
-                    id = new ResourceLocation(id.getNamespace(), "textures/" + texPath + ".png");
-                }
+                // A model texture value ("ae2:block/quartz_block") already IS the atlas sprite name.
+                // TextureAtlas#getSprite wants exactly that, not a "textures/...png" file path, so it
+                // must not be prefixed here.
                 out.add(id);
             }
         } catch (RuntimeException | java.io.IOException e) {
@@ -248,8 +251,15 @@ public final class RandomSideTextures {
 
     /** Accepts both the old (untouched) and the current form of a saved texture id. */
     private static ResourceLocation atlasId(ResourceLocation id) {
-        return id.getPath().startsWith("textures/") ? id
-                : new ResourceLocation(id.getNamespace(), "textures/" + id.getPath() + ".png");
+        String path = id.getPath();
+        if (!path.startsWith("textures/")) {
+            return id;
+        }
+        path = path.substring("textures/".length());
+        if (path.endsWith(".png")) {
+            path = path.substring(0, path.length() - ".png".length());
+        }
+        return new ResourceLocation(id.getNamespace(), path);
     }
 
     /** Baked model wrapper that swaps the sprite of every side quad. */
@@ -268,12 +278,19 @@ public final class RandomSideTextures {
         public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction,
                                                  @NotNull RandomSource random) {
             List<BakedQuad> quads = this.base.getQuads(state, direction, random);
-            TextureAtlasSprite sprite = direction == null || direction == FRONT ? null : spriteFor(direction);
-            if (sprite == null || quads.isEmpty()) {
+            if (quads.isEmpty()) {
                 return quads;
             }
             List<BakedQuad> out = new ArrayList<>(quads.size());
             for (BakedQuad quad : quads) {
+                // Faces without a cullface come back from the null-direction bucket, so the face has to
+                // be taken from the quad itself; otherwise those sides kept the machine texture.
+                Direction face = direction != null ? direction : quad.getDirection();
+                TextureAtlasSprite sprite = face == null || face == FRONT ? null : spriteFor(face);
+                if (sprite == null) {
+                    out.add(quad);
+                    continue;
+                }
                 out.add(new BakedQuad(quad.getVertices().clone(), quad.getTintIndex(), quad.getDirection(), sprite,
                         true, true));
             }

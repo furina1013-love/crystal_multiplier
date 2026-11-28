@@ -39,6 +39,7 @@ public final class CrystalMultiplierConfig {
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> COMPAT_RECIPE_TYPES;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> COMPAT_SKIP_KEYWORDS;
     public static final ForgeConfigSpec.IntValue COMPAT_TICKS_PER_CYCLE;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> AUTO_RECIPE_BLACKLIST;
     public static final ForgeConfigSpec.BooleanValue DISABLE_AUTO_RECIPES;
     public static final ForgeConfigSpec.IntValue CONFIG_VERSION;
 
@@ -193,6 +194,14 @@ public final class CrystalMultiplierConfig {
                 .translation(LANG_PREFIX + ".compatTicksPerCycle")
                 .defineInRange("compatTicksPerCycle", 20, 1, 1_000_000);
 
+        AUTO_RECIPE_BLACKLIST = builder
+                .comment("Items that never get an automatically generated recipe, one "modid:item" per line.",
+                        "The check is OR: a single hit is enough to exclude the item - this list, a tool tag",
+                        "(vanilla / c:tools / forge:tools), being a placeable block or a seed like id.",
+                        "Default: empty.")
+                .translation(LANG_PREFIX + ".autoRecipeBlacklist")
+                .defineListAllowEmpty(List.of("autoRecipeBlacklist"), () -> List.of(), o -> o instanceof String);
+
         builder.pop();
         SPEC = builder.build();
     }
@@ -286,6 +295,11 @@ public final class CrystalMultiplierConfig {
      * Raw {@code modid:item=energy:ticks} override lines. Never null: an unloaded config yields an
      * empty list, so the recipe generator simply falls back to the defaults.
      */
+    /** Extra item ids that must never get a generated recipe (never null). */
+    public static List<String> autoRecipeBlacklist() {
+        return strings(AUTO_RECIPE_BLACKLIST);
+    }
+
     /** Recipe types mirrored from other mods / data packs (never null). */
     public static List<String> compatRecipeTypes() {
         return strings(COMPAT_RECIPE_TYPES);

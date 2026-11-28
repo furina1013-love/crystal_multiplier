@@ -61,5 +61,7 @@
   "crystal_multiplier.configuration.machine.compatSkipKeywords": "外部配方跳过关键词",
   "crystal_multiplier.configuration.machine.compatSkipKeywords.tooltip": "文件路径里含有这些词的配方会被跳过。默认留空，也就是粉化配方一起镜像；填 dust 可以跳过闪电科技的粉化配方。",
   "crystal_multiplier.configuration.machine.compatTicksPerCycle": "外部配方默认每批耗时",
-  "crystal_multiplier.configuration.machine.compatTicksPerCycle.tooltip": "被镜像的配方自己没有写处理时间时，每批使用的 tick 数；之后还会再除以档位速度倍率与基础速度倍率。"
+  "crystal_multiplier.configuration.machine.compatTicksPerCycle.tooltip": "被镜像的配方自己没有写处理时间时，每批使用的 tick 数；之后还会再除以档位速度倍率与基础速度倍率。",
+  "crystal_multiplier.configuration.machine.autoRecipeBlacklist": "自动配方黑名单",
+  "crystal_multiplier.configuration.machine.autoRecipeBlacklist.tooltip": "这里列出的物品不会生成自动配方，一行一个「模组:物品」。匹配规则是「任一命中即排除」：命中本列表、工具标签（原版 / c:tools / forge:tools）、可放置方块、种子类名字中的任意一条，就不会生成配方。"
 }

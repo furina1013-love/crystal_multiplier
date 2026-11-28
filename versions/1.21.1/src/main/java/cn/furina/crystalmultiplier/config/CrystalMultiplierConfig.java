@@ -45,6 +45,7 @@ public final class CrystalMultiplierConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> COMPAT_RECIPE_TYPES;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> COMPAT_SKIP_KEYWORDS;
     public static final ModConfigSpec.IntValue COMPAT_TICKS_PER_CYCLE;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> AUTO_RECIPE_BLACKLIST;
     /** Master switch for the whole auto generation (the hand written json recipes stay either way). */
     public static final ModConfigSpec.BooleanValue DISABLE_AUTO_RECIPES;
     /** Format version of this file, reserved for future migrations. */
@@ -199,6 +200,13 @@ public final class CrystalMultiplierConfig {
                 .translation(LANG_PREFIX + ".compatTicksPerCycle")
                 .defineInRange("compatTicksPerCycle", 20, 1, 1_000_000);
 
+        AUTO_RECIPE_BLACKLIST = builder
+                .comment("Items that never get an automatically generated recipe, one modid:item per line.",
+                        "The check is OR: a single hit is enough to exclude the item - this list, a tool tag",
+                        "(vanilla / c:tools), being a placeable block or a seed like id. Default: empty.")
+                .translation(LANG_PREFIX + ".autoRecipeBlacklist")
+                .defineListAllowEmpty("autoRecipeBlacklist", List.of(), entry -> entry instanceof String);
+
         builder.pop();
         SPEC = builder.build();
     }
@@ -286,6 +294,11 @@ public final class CrystalMultiplierConfig {
     /** Format version of the config file; see the comment of the option itself. */
     public static int configVersion() {
         return intOr(CONFIG_VERSION, 1);
+    }
+
+    /** Extra item ids that must never get a generated recipe (never null). */
+    public static List<String> autoRecipeBlacklist() {
+        return strings(AUTO_RECIPE_BLACKLIST);
     }
 
     /** Recipe types mirrored from other mods / data packs (never null). */

@@ -23,6 +23,14 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.DiggerItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.ShearsItem;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -73,10 +81,47 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
 
     /** 通用工具标签（"c:tools"，Forge/NeoForge 生态通用），覆盖未被 vanilla 工具标签收录的模组工具。 */
     private static final TagKey<Item> C_TOOLS = TagKey.create(Registries.ITEM, new ResourceLocation("c", "tools"));
+    private static final TagKey<Item> FORGE_TOOLS = TagKey.create(Registries.ITEM, new ResourceLocation("forge", "tools"));
+    private static final TagKey<Item> FORGE_TOOLS_PICKAXE = TagKey.create(Registries.ITEM, new ResourceLocation("forge", "tools/pickaxes"));
+    private static final TagKey<Item> FORGE_TOOLS_AXE = TagKey.create(Registries.ITEM, new ResourceLocation("forge", "tools/axes"));
+    private static final TagKey<Item> FORGE_TOOLS_SHOVEL = TagKey.create(Registries.ITEM, new ResourceLocation("forge", "tools/shovels"));
+    private static final TagKey<Item> FORGE_TOOLS_HOE = TagKey.create(Registries.ITEM, new ResourceLocation("forge", "tools/hoes"));
+    private static final TagKey<Item> FORGE_TOOLS_SWORD = TagKey.create(Registries.ITEM, new ResourceLocation("forge", "tools/swords"));
 
     /** 名字里带 seed 的是种子而不是水晶本体。 */
     private static boolean isSeedLike(String path) {
         return path.contains("seed");
+    }
+
+    /**
+     * The blacklist is "any rule matches -> this item gets no generated recipe", so a single hit
+     * (one tag, one config line, being a block) is enough to keep it out:
+     * <ul>
+     *   <li>namespace blacklisted ({@code minecraft}, {@code mekanism}, this mod) or the mod is missing;</li>
+     *   <li>listed in the {@code autoRecipeBlacklist} config;</li>
+     *   <li>a placeable block item;</li>
+     *   <li>a tool / weapon / armour piece, or anything carrying a tool tag;</li>
+     *   <li>a seed like item ({@code *_seed}).</li>
+     * </ul>
+     */
+    private static boolean isBlacklisted(Item item, ResourceLocation itemId, Set<String> userBlacklist) {
+        if (item == null || item == Items.AIR || itemId == null) {
+            return true;
+        }
+        String namespace = itemId.getNamespace();
+        if (BLACKLISTED_NAMESPACES.contains(namespace) || !ModList.get().isLoaded(namespace)) {
+            return true;
+        }
+        if (userBlacklist.contains(itemId.toString())) {
+            return true;
+        }
+        if (item instanceof BlockItem) {
+            return true;
+        }
+        if (isToolLike(item)) {
+            return true;
+        }
+        return isSeedLike(itemId.getPath());
     }
 
 
@@ -144,26 +189,16 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
         }
         // 兜底：扫描注册表，任何模组里 id 带 crystal 的物品都补一条配方，
         // 这样 AE2 附属（appflux / extendedae / 其它）里的水晶不需要一个个手写。
+        Set<String> userBlacklist = new HashSet<>(CrystalMultiplierConfig.autoRecipeBlacklist());
         for (Map.Entry<ResourceKey<Item>, Item> entry : ForgeRegistries.ITEMS.getEntries()) {
             ResourceLocation itemId = entry.getKey().location();
             if (!itemId.getPath().contains("crystal")) {
                 continue;
             }
-            // 水晶种子之类（如水晶科技的水晶种子）不是水晶本体，跳过
-            if (isSeedLike(itemId.getPath())) {
-                continue;
-            }
-            String namespace = itemId.getNamespace();
-            if (BLACKLISTED_NAMESPACES.contains(namespace) || !ModList.get().isLoaded(namespace)) {
-                continue;
-            }
             Item item = entry.getValue();
-            // 可放置的方块物品不要（水晶应该是纯物品）
-            if (item instanceof BlockItem) {
-                continue;
-            }
-            // 工具类也不要
-            if (isToolLike(item)) {
+            String namespace = itemId.getNamespace();
+            // 黑名单是「任一命中即排除」，见 isBlacklisted()。
+            if (isBlacklisted(item, itemId, userBlacklist)) {
                 continue;
             }
             if (!covered.add(item)) {
@@ -303,6 +338,7 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
         if (folders.isEmpty()) {
             return Map.of();
         }
+        Set<String> blacklist = new HashSet<>(CrystalMultiplierConfig.autoRecipeBlacklist());
         List<String> skipWords = CrystalMultiplierConfig.compatSkipKeywords();
         int defaultTicks = Math.max(1, CrystalMultiplierConfig.compatTicksPerCycle());
         Map<Item, int[]> result = new LinkedHashMap<>();
@@ -320,6 +356,9 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
                     }
                     Item item = outputItem(root);
                     if (item == null || result.containsKey(item)) {
+                        continue;
+                    }
+                    if (isBlacklisted(item, ForgeRegistries.ITEMS.getKey(item), blacklist)) {
                         continue;
                     }
                     int ticks = ownTicks(root, defaultTicks);
@@ -422,8 +461,17 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
 
     /** 工具类物品（镐斧锹锄剑/剪刀之类）不算水晶。 */
     private static boolean isToolLike(Item item) {
+        // Class checks catch modded tools that never made it into a tag (the usual case for small mods).
+        if (item instanceof TieredItem || item instanceof SwordItem || item instanceof DiggerItem
+                || item instanceof ShearsItem || item instanceof ProjectileWeaponItem
+                || item instanceof ArmorItem || item instanceof ShieldItem || item instanceof FishingRodItem) {
+            return true;
+        }
         ItemStack stack = new ItemStack(item);
+        // Any single matching tag is enough to exclude the item.
         return stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.AXES)
-                || stack.is(ItemTags.HOES) || stack.is(ItemTags.SWORDS) || stack.is(C_TOOLS);
+                || stack.is(ItemTags.HOES) || stack.is(ItemTags.SWORDS) || stack.is(C_TOOLS)
+                || stack.is(FORGE_TOOLS) || stack.is(FORGE_TOOLS_PICKAXE) || stack.is(FORGE_TOOLS_AXE)
+                || stack.is(FORGE_TOOLS_SHOVEL) || stack.is(FORGE_TOOLS_HOE) || stack.is(FORGE_TOOLS_SWORD);
     }
 }
