@@ -208,9 +208,22 @@ def main():
         for name in files:
             print("            ", name)
 
+        # A previous crash can leave the world locked; only clean it up when no server is running.
+        lock = os.path.join(args.server, "world", "session.lock")
+        if os.path.isfile(lock):
+            running = subprocess.run(["pgrep", "-f", "unix_args.txt"], capture_output=True, text=True)
+            if running.returncode != 0:
+                os.remove(lock)
+
+        # Launch java directly (run.sh would pick up whatever java is first on PATH, which is not
+        # necessarily the JDK this test asks for), in its own process group so cleanup is reliable.
+        java_bin = os.path.join(args.java_home, "bin", "java") if args.java_home else "java"
+        command = [java_bin, "@user_jvm_args.txt",
+                   "@libraries/net/minecraftforge/forge/1.20.1-47.2.0/unix_args.txt", "nogui"]
         with open(log_path, "w", encoding="utf-8") as log:
-            process = subprocess.Popen(["sh", "run.sh", "nogui"], cwd=args.server, env=env,
-                                       stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+            process = subprocess.Popen(command, cwd=args.server, env=env, stdout=log,
+                                       stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                       start_new_session=True)
 
         mirrored_line = None
         started = False
@@ -224,8 +237,9 @@ def main():
                 match = LOG_PATTERN.search(text)
                 if match:
                     mirrored_line = text
+                if started and mirrored_line is not None:
                     break
-                if "Exception in thread \"main\"" in text:
+                if started and "Exception in thread \"main\"" in text:
                     break
             if process.poll() is not None:
                 break
@@ -257,12 +271,29 @@ def main():
                 failures.append("recipes that should have been skipped: " + ", ".join(leaked))
     finally:
         if process is not None and process.poll() is None:
-            if rcon_send(args.server, "stop") is None:
-                process.terminate()
+            stopped = False
+            # RCON may need a moment after "Done"; retry for a bit before falling back to signals.
+            for _ in range(15):
+                if rcon_send(args.server, "stop"):
+                    stopped = True
+                    break
+                time.sleep(2)
             try:
                 process.wait(timeout=90)
             except subprocess.TimeoutExpired:
-                process.kill()
+                stopped = False
+            if not stopped or process.poll() is None:
+                try:
+                    os.killpg(os.getpgid(process.pid), 15)
+                except (ProcessLookupError, PermissionError):
+                    process.terminate()
+                try:
+                    process.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    try:
+                        os.killpg(os.getpgid(process.pid), 9)
+                    except (ProcessLookupError, PermissionError):
+                        process.kill()
         # restore mods + config, drop the data pack
         if os.path.isdir(backup):
             for name in sorted(os.listdir(backup)):

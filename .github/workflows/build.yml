@@ -51,6 +51,10 @@ jobs:
         working-directory: ${{ matrix.dir }}
         run: ./gradlew build --no-daemon --stacktrace
 
+      - name: 侧面分配测试
+        if: matrix.set == '1.20.1'
+        run: python3 tools/test_faces.py
+
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
