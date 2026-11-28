@@ -1,8 +1,8 @@
 package cn.furina.crystalmultiplier.client;
 
 import com.google.gson.JsonObject;
-import com.mojang.logging.LogUtils;
 import com.google.gson.JsonParser;
+import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -21,7 +21,6 @@ import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -39,13 +38,16 @@ import org.slf4j.Logger;
  * Gives the five non-front faces of the machine a random crystal block texture taken from the
  * installed mods.
  *
- * <p>The textures are picked exactly once: the first time the client bakes models without a saved
- * choice, five distinct crystal-like block textures are drawn from the stitched block atlas and
- * written to {@code config/crystal_multiplier_side_textures.json}. Every later launch reads that
- * file, so the machine always keeps the same five faces (no reshuffling, no pack reload needed).</p>
+ * <p>The textures are picked exactly once and written to
+ * {@code config/crystal_multiplier_side_textures.json}; every later launch reads that file, so the
+ * machine keeps the same five faces. The pick itself happens lazily, on the first
+ * {@link #picks()} call from the model wrapper, because that is the point where the block atlas is
+ * guaranteed to be stitched and sprite lookups work.</p>
  *
- * <p>Only the baked quads are re-sprited, geometry comes from Mekanism's {@code block/machine}
- * parent, so the machine still rotates with its facing property.</p>
+ * <p>Model replacement has to match the baked model keys by namespace + path: since 1.19 the baked
+ * model map is keyed by {@code ModelResourceLocation} (model path + variant string), and
+ * {@code ModelResourceLocation.equals} also compares the variant, so looking a model up with a plain
+ * {@code ResourceLocation} silently returns nothing.</p>
  */
 @EventBusSubscriber(modid = "crystal_multiplier", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class RandomSideTextures {
@@ -57,14 +59,16 @@ public final class RandomSideTextures {
 
     /**
      * Version of the saved choice. 1 = raw file scan, 2 = model textures stored as file paths (the
-     * block atlas never resolves those, so every face silently fell back to the machine texture),
-     * 3 = model textures stored as atlas sprite names. An older file is re-picked once.
+     * block atlas never resolves those, so every face fell back to the machine texture), 3 = sprite
+     * names, 4 = sprite names picked lazily once the atlas is stitched. An older file is re-picked.
      */
-    private static final int PICK_VERSION = 3;
+    private static final int PICK_VERSION = 4;
 
     /** The five faces that get a random crystal texture, in a stable order. */
     private static final List<Direction> SIDES = List.of(Direction.UP, Direction.DOWN, Direction.EAST,
             Direction.WEST, Direction.SOUTH);
+
+    private static final String MOD_ID = "crystal_multiplier";
 
     private static final String[] TIER_MODELS = {"crystal_multiplier", "crystal_multiplier_advanced",
             "crystal_multiplier_elite", "crystal_multiplier_ultimate"};
@@ -72,25 +76,63 @@ public final class RandomSideTextures {
     /** Mods whose textures are never used as side faces. */
     private static final Set<String> SKIP_NAMESPACES = Set.of("minecraft", "crystal_multiplier", "mekanism");
 
+    /** Resolved once, on first use (the atlas is stitched by then). */
+    private static Map<Direction, ResourceLocation> cachedPicks;
+    private static boolean picksResolved;
+
     private RandomSideTextures() {
     }
 
     @SubscribeEvent
+    @SuppressWarnings("unchecked")
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        Map<Direction, ResourceLocation> picks = loadOrPick();
-        if (picks.isEmpty()) {
-            return;
-        }
-        for (String tier : TIER_MODELS) {
-            for (String suffix : new String[]{"", "_active"}) {
-                ResourceLocation plainId = ResourceLocation.fromNamespaceAndPath("crystal_multiplier", "block/" + tier + suffix);
-                ModelResourceLocation modelId = ModelResourceLocation.standalone(plainId);
-                BakedModel original = event.getModels().get(modelId);
-                if (original != null) {
-                    event.getModels().put(modelId, new SidedModel(original, picks));
-                }
+        // The map is keyed by ModelResourceLocation (a ResourceLocation subclass that also compares
+        // the variant), so a plain get("crystal_multiplier:block/x") never matches. Iterate instead.
+        Map<ResourceLocation, BakedModel> models =
+                (Map<ResourceLocation, BakedModel>) (Map<?, ?>) event.getModels();
+        List<ResourceLocation> targets = new ArrayList<>();
+        for (ResourceLocation key : models.keySet()) {
+            if (!MOD_ID.equals(key.getNamespace())) {
+                continue;
+            }
+            String path = key.getPath();
+            if (!path.startsWith("block/")) {
+                continue;
+            }
+            if (isTierModel(path.substring("block/".length()))) {
+                targets.add(key);
             }
         }
+        if (targets.isEmpty()) {
+            LOGGER.warn("crystal_multiplier: no machine model found to re-texture (looked for {} block models)",
+                    MOD_ID + ":block/...");
+            return;
+        }
+        for (ResourceLocation key : targets) {
+            BakedModel original = models.get(key);
+            if (original != null) {
+                models.put(key, new SidedModel(original));
+            }
+        }
+        LOGGER.info("crystal_multiplier: wrapped {} machine model(s) for the random side textures", targets.size());
+    }
+
+    private static boolean isTierModel(String name) {
+        for (String tier : TIER_MODELS) {
+            if (name.equals(tier) || name.equals(tier + "_active")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The five picked textures, resolved (and persisted) on first use. */
+    private static Map<Direction, ResourceLocation> picks() {
+        if (!picksResolved) {
+            picksResolved = true;
+            cachedPicks = loadOrPick();
+        }
+        return cachedPicks;
     }
 
     /** Reads the saved choice, or picks (and stores) a new one when there is none yet. */
@@ -121,7 +163,6 @@ public final class RandomSideTextures {
             String json = Files.readString(file, StandardCharsets.UTF_8);
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             if (!root.has("version") || root.get("version").getAsInt() < PICK_VERSION) {
-                // Old choice made from raw file names; pick again with the model based source.
                 return result;
             }
             for (Direction side : SIDES) {
@@ -160,11 +201,9 @@ public final class RandomSideTextures {
      * Picks five distinct crystal-block faces; repeats one only when fewer than five exist.
      *
      * <p>A "crystal block" is found through its block model, not through a file name scan: every
-     * {@code models/block/**.json} whose name mentions crystal / quartz / gem / shard is parsed and
-     * the textures its model actually references are collected. That is exactly the set of faces a
-     * crystal block shows in game, and because those textures are referenced by a baked model they
-     * are guaranteed to be stitched into the block atlas - the old raw {@code textures/block/*.png}
-     * scan could pick files that no model uses, which then rendered as the missing texture.</p>
+     * {@code models/block/**.json} whose name mentions crystal / quartz / gem / shard / budding is
+     * parsed and the textures its model actually references are collected. Those values are already
+     * block atlas sprite names ({@code modid:block/x}), which is exactly what the atlas expects.</p>
      */
     private static Map<Direction, ResourceLocation> pick() {
         Minecraft minecraft = Minecraft.getInstance();
@@ -184,6 +223,7 @@ public final class RandomSideTextures {
             collectModelTextures(file, candidates);
         }
         if (candidates.isEmpty()) {
+            LOGGER.warn("crystal_multiplier: no crystal block model found, keeping the machine textures");
             return new EnumMap<>(Direction.class);
         }
         List<ResourceLocation> stitched = new ArrayList<>();
@@ -192,6 +232,7 @@ public final class RandomSideTextures {
                 stitched.add(id);
             }
         }
+        LOGGER.info("crystal_multiplier: {} candidate texture(s), {} stitched", candidates.size(), stitched.size());
         List<ResourceLocation> pool = new ArrayList<>(stitched.isEmpty() ? candidates : stitched);
         pool.sort(null);
         // Face assignment lives in a Minecraft free helper so it can be unit tested offline.
@@ -206,11 +247,8 @@ public final class RandomSideTextures {
     /** Block names that read as crystal / quartz / gem blocks in any mod. */
     private static boolean looksLikeCrystal(String name) {
         String lower = name.toLowerCase(Locale.ROOT);
-        if (lower.contains("crystal") || lower.contains("quartz") || lower.contains("gem")
-                || lower.contains("shard") || lower.contains("budding")) {
-            return true;
-        }
-        return false;
+        return lower.contains("crystal") || lower.contains("quartz") || lower.contains("gem")
+                || lower.contains("shard") || lower.contains("budding");
     }
 
     /** Parses one block model and adds every texture id it references to {@code out}. */
@@ -231,9 +269,8 @@ public final class RandomSideTextures {
                 if (id == null || SKIP_NAMESPACES.contains(id.getNamespace())) {
                     continue;
                 }
-                // A model texture value ("ae2:block/quartz_block") already IS the atlas sprite name.
-                // TextureAtlas#getSprite wants exactly that, not a "textures/...png" file path, so it
-                // must not be prefixed here.
+                // A model texture value ("ae2:block/quartz_block") already IS the atlas sprite name;
+                // TextureAtlas#getSprite wants exactly that, not a "textures/...png" file path.
                 out.add(id);
             }
         } catch (RuntimeException | java.io.IOException e) {
@@ -241,7 +278,7 @@ public final class RandomSideTextures {
         }
     }
 
-    /** True when the block atlas actually contains that sprite (a missing model is not usable). */
+    /** True when the block atlas actually contains that sprite. */
     private static boolean isStitched(Minecraft minecraft, ResourceLocation texture) {
         try {
             TextureAtlasSprite sprite = minecraft.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(texture);
@@ -251,7 +288,7 @@ public final class RandomSideTextures {
         }
     }
 
-    /** Accepts both the old (untouched) and the current form of a saved texture id. */
+    /** Accepts legacy saved ids ("textures/block/x.png") as well as atlas sprite names. */
     private static ResourceLocation atlasId(ResourceLocation id) {
         String path = id.getPath();
         if (!path.startsWith("textures/")) {
@@ -267,14 +304,11 @@ public final class RandomSideTextures {
     /** Baked model wrapper that swaps the sprite of every side quad. */
     private static final class SidedModel implements BakedModel {
         private final BakedModel base;
-
-        SidedModel(BakedModel base, Map<Direction, ResourceLocation> picks) {
-            this.base = base;
-            this.textureIds = picks;
-        }
-
-        private final Map<Direction, ResourceLocation> textureIds;
         private final Map<Direction, TextureAtlasSprite> sprites = new EnumMap<>(Direction.class);
+
+        SidedModel(BakedModel base) {
+            this.base = base;
+        }
 
         @Override
         public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction,
@@ -286,7 +320,7 @@ public final class RandomSideTextures {
             List<BakedQuad> out = new ArrayList<>(quads.size());
             for (BakedQuad quad : quads) {
                 // Faces without a cullface come back from the null-direction bucket, so the face has to
-                // be taken from the quad itself; otherwise those sides kept the machine texture.
+                // be taken from the quad itself; otherwise those sides keep the machine texture.
                 Direction face = direction != null ? direction : quad.getDirection();
                 TextureAtlasSprite sprite = face == null || face == FRONT ? null : spriteFor(face);
                 if (sprite == null) {
@@ -304,17 +338,12 @@ public final class RandomSideTextures {
             if (this.sprites.containsKey(side)) {
                 return this.sprites.get(side);
             }
-            ResourceLocation id = this.textureIds.get(side);
+            ResourceLocation id = picks().get(side);
             if (id == null) {
                 return null;
             }
-            id = atlasId(id);
             TextureAtlasSprite sprite = Minecraft.getInstance()
-                    .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(id);
-            // A texture file that no model references is never stitched into the block atlas, so
-            // apply() hands back the missing sprite. Painting a face with it would show the black and
-            // magenta checkerboard; keep the model's own texture instead and retry later (the atlas
-            // may also simply not be ready yet when a model is baked very early).
+                    .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(atlasId(id));
             if (sprite == null || "missingno".equals(sprite.contents().name().getPath())) {
                 return null;
             }
