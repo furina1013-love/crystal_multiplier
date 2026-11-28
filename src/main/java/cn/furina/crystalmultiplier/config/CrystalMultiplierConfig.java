@@ -195,7 +195,7 @@ public final class CrystalMultiplierConfig {
                 .defineInRange("compatTicksPerCycle", 20, 1, 1_000_000);
 
         AUTO_RECIPE_BLACKLIST = builder
-                .comment("Items that never get an automatically generated recipe, one "modid:item" per line.",
+                .comment("Items that never get an automatically generated recipe, one modid:item per line.",
                         "The check is OR: a single hit is enough to exclude the item - this list, a tool tag",
                         "(vanilla / c:tools / forge:tools), being a placeable block or a seed like id.",
                         "Default: empty.")
