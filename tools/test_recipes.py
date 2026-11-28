@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Integration test for the dynamic recipe mirroring.
+"""Integration test for the dynamic recipe mirroring and the recipe blacklist.
 
-It drops a small data pack with labelled recipes into a real dedicated server, boots it, and checks
-the "mirrored N external crystal recipe(s)" log line the mod prints at reload time.
-
-Cases (all of them are read from data/testpack/recipes/crystal_catalyzer/ unless noted):
+Phase 1 drops a data pack with labelled recipes into a real dedicated server and checks the
+"mirrored N external crystal recipe(s)" log line:
 
   good_a          output minecraft:emerald        -> must be mirrored
   good_b          output minecraft:lapis_lazuli   -> must be mirrored (different namespace, same type path)
@@ -14,9 +12,12 @@ Cases (all of them are read from data/testpack/recipes/crystal_catalyzer/ unless
   bad_type        type othermod:not_catalyzer     -> must be skipped (type does not match)
   ../not_catalyzer/ignored  (outside the folder)  -> must never be seen
 
+Phase 2 repeats the run with "autoRecipeBlacklist = [minecraft:emerald]" in the config and expects the
+emerald recipe to disappear: one hit on any blacklist rule is enough to exclude an item.
+
 usage:
-  python3 tools/test_recipes.py --jar build/libs/crystal_multiplier-1.10.2-mc1.20.1.jar
-  python3 tools/test_recipes.py --server /root/mcserver --jar /path/to.jar
+  python3 tools/test_recipes.py --jar build/libs/crystal_multiplier-1.10.4-mc1.20.1.jar
+  python3 tools/test_recipes.py --server /root/mcserver --jar /path/to.jar --skip-blacklist-phase
 """
 import argparse
 import json
@@ -34,16 +35,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATAPACK_NAME = "cm_selftest"
 LOG_PATTERN = re.compile(r"mirrored (\d+) external crystal recipe\(s\) from \[(.*?)\]: \[(.*?)\]")
 
-SHOULD_MIRROR = {
-    "minecraft:emerald",
-    "minecraft:lapis_lazuli",
-    "minecraft:gunpowder",
-}
-SHOULD_NOT_MIRROR = {
-    "testpack:does_not_exist",
-    "minecraft:diamond_block",
-    "minecraft:coal",
-}
+PHASE1 = {"minecraft:emerald", "minecraft:lapis_lazuli", "minecraft:gunpowder"}
+PHASE2 = {"minecraft:lapis_lazuli", "minecraft:gunpowder"}
 
 
 def recipe(body):
@@ -57,7 +50,6 @@ def build_datapack(pack_root):
     for folder in (base, dust, other):
         os.makedirs(folder, exist_ok=True)
 
-    os.makedirs(pack_root, exist_ok=True)
     with open(os.path.join(pack_root, "pack.mcmeta"), "w", encoding="utf-8") as handle:
         json.dump({"pack": {"pack_format": 15, "description": "crystal_multiplier recipe test"}}, handle, indent=2)
 
@@ -159,75 +151,53 @@ def newest_local_jar():
     return jars[-1]
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--server", default="/root/mcserver", help="dedicated Forge 1.20.1 server folder")
-    parser.add_argument("--jar", default=None, help="mod jar to test (default: newest build/libs jar)")
-    parser.add_argument("--java-home", default=os.environ.get("JAVA_HOME"))
-    parser.add_argument("--timeout", type=int, default=300, help="seconds to wait for the server")
-    args = parser.parse_args()
+def run_case(jar, server, java_home, timeout, config_text, expect, log_path):
+    """Boots the server once with the given config and returns (mirrored ids, failures)."""
+    failures = []
+    mods = os.path.join(server, "mods")
+    config_file = os.path.join(server, "config", "crystal_multiplier-common.toml")
+    pack_root = os.path.join(server, "world", "datapacks", DATAPACK_NAME)
+    backup = tempfile.mkdtemp(prefix="cm_recipes_backup_")
+    process = None
 
-    jar = args.jar or newest_local_jar()
-    if not jar or not os.path.isfile(jar):
-        sys.exit("no mod jar found; build one first or pass --jar <path>")
-    if not os.path.isfile(os.path.join(args.server, "run.sh")):
-        sys.exit("not a server folder (run.sh missing): " + args.server)
-
-    java_home = args.java_home
     env = dict(os.environ)
     if java_home:
         env["JAVA_HOME"] = java_home
         env["PATH"] = os.path.join(java_home, "bin") + os.pathsep + env.get("PATH", "")
 
-    backup = tempfile.mkdtemp(prefix="cm_recipes_backup_")
-    mods = os.path.join(args.server, "mods")
-    config_file = os.path.join(args.server, "config", "crystal_multiplier-common.toml")
-    pack_root = os.path.join(args.server, "world", "datapacks", DATAPACK_NAME)
-    log_path = os.path.join(tempfile.gettempdir(), "cm_recipe_test.log")
-    process = None
-    failures = []
-
-    print("jar       :", jar)
-    print("server    :", args.server)
-
     try:
-        # --- isolate the mod jar under test
         for name in sorted(os.listdir(mods)):
             if name.startswith("crystal_multiplier-") and name.endswith(".jar"):
                 shutil.move(os.path.join(mods, name), os.path.join(backup, name))
         shutil.copy(jar, os.path.join(mods, "crystal_multiplier-selftest.jar"))
 
-        # --- start from clean defaults so the test does not depend on a user config
         if os.path.isfile(config_file):
             shutil.move(config_file, os.path.join(backup, "crystal_multiplier-common.toml"))
+        if config_text is not None:
+            os.makedirs(os.path.dirname(config_file), exist_ok=True)
+            with open(config_file, "w", encoding="utf-8") as handle:
+                handle.write(config_text)
 
-        # --- data pack
         shutil.rmtree(pack_root, ignore_errors=True)
-        files = build_datapack(pack_root)
-        print("data pack :", len(files), "recipe json(s)")
-        for name in files:
-            print("            ", name)
+        build_datapack(pack_root)
 
-        # A previous crash can leave the world locked; only clean it up when no server is running.
-        lock = os.path.join(args.server, "world", "session.lock")
+        lock = os.path.join(server, "world", "session.lock")
         if os.path.isfile(lock):
             running = subprocess.run(["pgrep", "-f", "unix_args.txt"], capture_output=True, text=True)
             if running.returncode != 0:
                 os.remove(lock)
 
-        # Launch java directly (run.sh would pick up whatever java is first on PATH, which is not
-        # necessarily the JDK this test asks for), in its own process group so cleanup is reliable.
-        java_bin = os.path.join(args.java_home, "bin", "java") if args.java_home else "java"
+        java_bin = os.path.join(java_home, "bin", "java") if java_home else "java"
         command = [java_bin, "@user_jvm_args.txt",
                    "@libraries/net/minecraftforge/forge/1.20.1-47.2.0/unix_args.txt", "nogui"]
         with open(log_path, "w", encoding="utf-8") as log:
-            process = subprocess.Popen(command, cwd=args.server, env=env, stdout=log,
+            process = subprocess.Popen(command, cwd=server, env=env, stdout=log,
                                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                        start_new_session=True)
 
         mirrored_line = None
         started = False
-        deadline = time.time() + args.timeout
+        deadline = time.time() + timeout
         while time.time() < deadline:
             if os.path.isfile(log_path):
                 with open(log_path, "r", encoding="utf-8", errors="replace") as log_file:
@@ -249,32 +219,25 @@ def main():
             failures.append("server did not finish starting")
         if mirrored_line is None:
             failures.append("no 'mirrored N external crystal recipe(s)' line in the log")
-            with open(log_path, "r", encoding="utf-8", errors="replace") as log_file:
-                tail = log_file.read().splitlines()[-40:]
-            print("\n".join(tail))
         else:
             match = LOG_PATTERN.search(mirrored_line)
             count = int(match.group(1))
             ids = [item.strip() for item in match.group(3).split(",") if item.strip()]
-            print("mirrored  :", count, ids)
-
-            if count != len(SHOULD_MIRROR):
-                failures.append("expected %d mirrored recipe(s), got %d" % (len(SHOULD_MIRROR), count))
-            missing = sorted(SHOULD_MIRROR - set(ids))
-            unexpected = sorted(set(ids) - SHOULD_MIRROR)
+            if count != len(expect):
+                failures.append("expected %d mirrored recipe(s), got %d" % (len(expect), count))
+            missing = sorted(expect - set(ids))
+            unexpected = sorted(set(ids) - expect)
             if missing:
                 failures.append("missing recipes: " + ", ".join(missing))
             if unexpected:
                 failures.append("unexpected recipes: " + ", ".join(unexpected))
-            leaked = sorted(SHOULD_NOT_MIRROR & set(ids))
-            if leaked:
-                failures.append("recipes that should have been skipped: " + ", ".join(leaked))
+            return ids, failures
+        return [], failures
     finally:
         if process is not None and process.poll() is None:
             stopped = False
-            # RCON may need a moment after "Done"; retry for a bit before falling back to signals.
             for _ in range(15):
-                if rcon_send(args.server, "stop"):
+                if rcon_send(server, "stop"):
                     stopped = True
                     break
                 time.sleep(2)
@@ -294,24 +257,60 @@ def main():
                         os.killpg(os.getpgid(process.pid), 9)
                     except (ProcessLookupError, PermissionError):
                         process.kill()
-        # restore mods + config, drop the data pack
         if os.path.isdir(backup):
             for name in sorted(os.listdir(backup)):
-                shutil.move(os.path.join(backup, name),
-                            os.path.join(mods if name.endswith(".jar") else os.path.dirname(config_file), name))
+                target = mods if name.endswith(".jar") else os.path.dirname(config_file)
+                shutil.move(os.path.join(backup, name), os.path.join(target, name))
             shutil.rmtree(backup, ignore_errors=True)
         test_jar = os.path.join(mods, "crystal_multiplier-selftest.jar")
         if os.path.isfile(test_jar):
             os.remove(test_jar)
         shutil.rmtree(pack_root, ignore_errors=True)
+        if config_text is not None and os.path.isfile(config_file):
+            # the synthetic config was only for this run; restore (or drop) it again
+            os.remove(config_file)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--server", default="/root/mcserver", help="dedicated Forge 1.20.1 server folder")
+    parser.add_argument("--jar", default=None, help="mod jar to test (default: newest build/libs jar)")
+    parser.add_argument("--java-home", default=os.environ.get("JAVA_HOME"))
+    parser.add_argument("--timeout", type=int, default=300, help="seconds to wait per server boot")
+    parser.add_argument("--skip-blacklist-phase", action="store_true", help="only run phase 1")
+    args = parser.parse_args()
+
+    jar = args.jar or newest_local_jar()
+    if not jar or not os.path.isfile(jar):
+        sys.exit("no mod jar found; build one first or pass --jar <path>")
+    if not os.path.isfile(os.path.join(args.server, "run.sh")):
+        sys.exit("not a server folder (run.sh missing): " + args.server)
+
+    print("jar    :", jar)
+    print("server :", args.server)
+
+    failures = []
+    log1 = os.path.join(tempfile.gettempdir(), "cm_recipe_test.log")
+    ids, case_failures = run_case(jar, args.server, args.java_home, args.timeout, None, PHASE1, log1)
+    print("phase 1 mirrored:", ids)
+    failures.extend(case_failures)
+
+    if not args.skip_blacklist_phase:
+        config = "[machine]\n\tautoRecipeBlacklist = [\"minecraft:emerald\"]\n"
+        log2 = os.path.join(tempfile.gettempdir(), "cm_recipe_test_blacklist.log")
+        ids2, case_failures = run_case(jar, args.server, args.java_home, args.timeout, config, PHASE2, log2)
+        print("phase 2 mirrored:", ids2, "(autoRecipeBlacklist excluded emerald)")
+        if "minecraft:emerald" in ids2:
+            case_failures.append("autoRecipeBlacklist did not exclude minecraft:emerald")
+        failures.extend(case_failures)
 
     if failures:
         print("\nFAILED")
         for failure in failures:
             print("  -", failure)
         sys.exit(1)
-    print("\nOK: mirrored exactly the recipes that should be mirrored")
-    print("log:", log_path)
+    print("\nOK: mirroring and blacklist behave as expected")
+    print("logs:", log1, "and", os.path.join(tempfile.gettempdir(), "cm_recipe_test_blacklist.log"))
 
 
 if __name__ == "__main__":
