@@ -190,6 +190,7 @@ AE2 的物品只用注册名（`ae2:certus_quartz_crystal` 等）与标签访问
 | 脚本 | 覆盖内容 | 运行方式 |
 | --- | --- | --- |
 | `tools/test_faces.py` | 五个非正面面的分配：五面都填满、候选 ≥ 5 时不重复、不足 5 张才重复、同一随机种子结果稳定、索引不越界。它会用 javac 直接编译发布用的 `SideFaceAssignment.java`（无 Minecraft 依赖），并检查两版副本一致 | `python3 tools/test_faces.py`（可加 `--java <JDK 目录>`） |
+| `tools/test_lang.py` | 语言文件：中英键对齐、两版文件一致、没有未翻译的值、每条中文都必须含中文，并报告可疑的英文单词 | `python3 tools/test_lang.py` |
 | `tools/test_recipes.py` | 配方动态镜像：往真实专用服塞一批带标签的数据包配方（该镜像的 3 条 / 不该镜像的 4 条：物品不存在、缺 output、类型不匹配、目录外的），启动后读日志断言镜像集合完全一致 | `python3 tools/test_recipes.py --jar <1.20.1 的 jar> --server /root/mcserver` |
 
 `test_recipes.py` 会临时替换 `mods/` 里的本模组 jar、备份并重建配置文件、写入测试数据包，结束后自动还原。它依赖一个可用的 Forge 1.20.1 专用服（默认 `/root/mcserver`，需要 RCON 开启以便优雅停服）。
@@ -216,6 +217,7 @@ Copyright (c) 2026 芙宁娜重度依赖（b站：furina重度依赖-1013）。
 
 - **1.10.0**：**AE 输出**改成按机器的开关——在机器的**侧面配置窗口**右上角（自动弹出按钮下面）点 `AE` 打开；开启且贴着 AE2 网络时，产物**不经过产物槽**，产出瞬间直接进 ME 网络，网络不收的部分才落回输出槽（全局配置 `aeOutput` 已删除）。侧面随机贴图改为**从真实的水晶块模型取面**：解析 `models/block` 里名字含 crystal / quartz / gem / shard / budding 的模型，用它们引用的贴图，五个面尽量不重复（不足才重复），旧版本保存的选择会自动重抽一次。配方**不再局限于 AE 生态**：任何模组里 id 带 crystal 的纯物品都会自动生成配方；装了 **AE2 闪电科技（ae2lt）** 时直接读它的水晶催化器配方（跳过粉化模式），按它的 `energyPerCycle`（1 秒一批）与产量生成，闪电与流体本机没有、只保留能量与时间。
 - **1.10.1**：配方改成**动态兼容**——不再写死模组名和数值。新增配置 compatRecipeTypes（默认 ae2lt:crystal_catalyzer），把里面列出的**所有**模组/数据包同类型配方 JSON 逐条镜像成本机配方：output 的物品和数量当种子与单批产量、energyPerCycle 当耗电、配方自带的 time（没有就用 compatTicksPerCycle，默认 20）当耗时；compatSkipKeywords（默认 dust）用来跳过粉化之类的配方。所以闪电科技、它的分支、以及任何照这个格式写自制配方的整合包都能直接适配，不用改代码；源模组没装时那些配方本来就不存在，自然就是动态兼容。已在真实专用服实测：数据包里放一条 fakemod:crystal_catalyzer 配方会被镜像成 1 条（日志 mirrored 1 external crystal recipe(s)），dust/ 下的被正确跳过。
+- **1.10.3**：汉化补全。中文语言文件现在是纯中文（方块名 / 物品栏名去掉英文括注），修正了粉化跳过项的旧说明和 AE 提示，输出槽 tooltip 补上「在侧面配置里打开 AE 开关」的说明；顺带修掉两个旧问题：1.20.1 的「并行数」提示第二个占位符没填、1.21.1 的同一提示完全不传值。新增 tools/test_lang.py（键对齐、两版文件一致、无未翻译值、每条必须含中文），并接入 CI。
 - **1.10.2**：默认**保留粉化配方**（compatSkipKeywords 默认空列表，闪电科技的 dust 配方也会被镜像，机器可以增殖水晶粉；不想要就在配置里填 dust）。配方镜像日志改为一行列全被镜像的物品 id，方便整合包作者核对。五个侧面的分配逻辑抽到无 Minecraft 依赖的 SideFaceAssignment，并配了两个测试脚本：tools/test_faces.py 用 javac 直接编译发布文件、校验「五面都填满 / ≥5 张不重复 / 不足 5 张才重复 / 同种子稳定」；tools/test_recipes.py 往真实专用服塞一批「该镜像 / 不该镜像」的标签配方，读日志断言结果。
 - **1.9.0**：新增 **AE2 产物回网**——贴着机器的 AE2 线缆 / 接口会把产物直接收进 ME 网络（参考资源蜜蜂：创世的产物回网，配置项 `aeOutput` 默认开启，网络塞不下的才走弹出器）；修复**动态贴图**（1.8.x 的 `*_front_active.png` 七帧完全相同、进游戏是静止的，现按档位染色重画成真正的呼吸 + 斜向流光循环）；**去掉产物弹出的粒子**（只保留限频音效）；随机侧面贴图在选到的贴图没被拼进方块图集时回退到本模组贴图，不再出现紫黑方块。AE2 编译期依赖加进 `tools/libs.txt`（CI 自动下载）。
 - **1.8.3**：构建发布流程切到 GitHub Actions——源码推上去由 CI 构建两版，打 tag 自动发单个 Release（同时含 mc1.20.1 与 mc1.21.1 两个 jar，并附 SHA256SUMS、封面、License）；1.21.1 源码并入仓库 versions/1.21.1，编译期依赖统一由 tools/fetch_libs.sh 落到 libs/，本机私有文件放 .private/。

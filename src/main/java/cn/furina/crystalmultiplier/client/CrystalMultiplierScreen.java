@@ -139,8 +139,11 @@ public class CrystalMultiplierScreen extends GuiConfigurableTile<CrystalMultipli
             return List.of(
                     Component.translatable("gui.crystal_multiplier.tip_seed").withStyle(ChatFormatting.DARK_GRAY),
                     Component.translatable("gui.crystal_multiplier.tip_parallel",
+                            CrystalMultiplierConfig.crystalsPerParallel(),
                             CrystalMultiplierConfig.crystalsPerParallel()).withStyle(ChatFormatting.DARK_GRAY));
         }
-        return List.of(Component.translatable("gui.crystal_multiplier.tip_eject").withStyle(ChatFormatting.DARK_GRAY));
+        return List.of(
+                Component.translatable("gui.crystal_multiplier.tip_eject").withStyle(ChatFormatting.DARK_GRAY),
+                Component.translatable("gui.crystal_multiplier.tip_ae").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

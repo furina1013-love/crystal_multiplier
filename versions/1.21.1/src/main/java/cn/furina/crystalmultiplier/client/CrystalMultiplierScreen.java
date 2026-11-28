@@ -1,5 +1,6 @@
 package cn.furina.crystalmultiplier.client;
 
+import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
 import cn.furina.crystalmultiplier.content.CrystalSlot;
 import cn.furina.crystalmultiplier.menu.CrystalMultiplierMenu;
@@ -101,10 +102,14 @@ public class CrystalMultiplierScreen extends GuiConfigurableTile<CrystalMultipli
             if (machineIndex == 0) {
                 // Seed slot: nothing is consumed, the stack size decides how many lanes run, and the
                 // products leave the machine on their own.
-                tooltip.addAll(tips("tip_seed", "tip_parallel", "tip_eject"));
+                tooltip.addAll(tips("tip_seed"));
+                tooltip.add(Component.translatable("gui.crystal_multiplier.tip_parallel",
+                        CrystalMultiplierConfig.crystalsPerParallel(),
+                        CrystalMultiplierConfig.crystalsPerParallel()).withStyle(ChatFormatting.DARK_GRAY));
+                tooltip.addAll(tips("tip_eject"));
             } else {
                 // Output slots: every tick the products are pushed towards the configured sides.
-                tooltip.addAll(tips("tip_eject"));
+                tooltip.addAll(tips("tip_eject", "tip_ae"));
             }
         }
         // Upgrade slots (Mekanism's own card window) and any upgrade card the player hovers: these
