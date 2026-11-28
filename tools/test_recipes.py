@@ -4,16 +4,16 @@
 Phase 1 drops a data pack with labelled recipes into a real dedicated server and checks the
 "mirrored N external crystal recipe(s)" log line:
 
-  good_a          output minecraft:emerald        -> must be mirrored
-  good_b          output minecraft:lapis_lazuli   -> must be mirrored (different namespace, same type path)
-  dust/good_dust  output minecraft:gunpowder      -> must be mirrored (powder recipes are kept by default)
+  good_a          output ae2:logic_processor     -> must be mirrored
+  good_b          output ae2:calculation_processor -> must be mirrored (different namespace, same type path)
+  dust/good_dust  output ae2:certus_quartz_dust   -> must be mirrored (powder recipes are kept by default)
   bad_unknown     output testpack:does_not_exist  -> must be skipped (item does not exist)
   bad_no_output   no "output" key                 -> must be skipped
   bad_type        type othermod:not_catalyzer     -> must be skipped (type does not match)
   ../not_catalyzer/ignored  (outside the folder)  -> must never be seen
 
-Phase 2 repeats the run with "autoRecipeBlacklist = [minecraft:emerald]" in the config and expects the
-emerald recipe to disappear: one hit on any blacklist rule is enough to exclude an item.
+Phase 2 repeats the run with "autoRecipeBlacklist = [ae2:logic_processor]" in the config and expects the
+logic processor recipe to disappear: one hit on any blacklist rule is enough to exclude an item.
 
 usage:
   python3 tools/test_recipes.py --jar build/libs/crystal_multiplier-1.10.4-mc1.20.1.jar
@@ -35,8 +35,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATAPACK_NAME = "cm_selftest"
 LOG_PATTERN = re.compile(r"mirrored (\d+) external crystal recipe\(s\) from \[(.*?)\]: \[(.*?)\]")
 
-PHASE1 = {"minecraft:emerald", "minecraft:lapis_lazuli", "minecraft:gunpowder"}
-PHASE2 = {"minecraft:lapis_lazuli", "minecraft:gunpowder"}
+PHASE1 = {"ae2:logic_processor", "ae2:calculation_processor", "ae2:certus_quartz_dust"}
+PHASE2 = {"ae2:calculation_processor", "ae2:certus_quartz_dust"}
 
 
 def recipe(body):
@@ -57,18 +57,18 @@ def build_datapack(pack_root):
         os.path.join(base, "good_a.json"): recipe({
             "type": "ae2lt:crystal_catalyzer",
             "catalyst": {"item": "minecraft:quartz_block"},
-            "output": {"id": "minecraft:emerald", "count": 2},
+            "output": {"id": "ae2:logic_processor", "count": 2},
             "energyPerCycle": 40000,
         }),
         os.path.join(base, "good_b.json"): recipe({
             "type": "testpack:crystal_catalyzer",
-            "output": {"id": "minecraft:lapis_lazuli", "count": 5},
+            "output": {"id": "ae2:calculation_processor", "count": 5},
             "energyPerCycle": 20000,
             "time": 40,
         }),
         os.path.join(dust, "good_dust.json"): recipe({
             "type": "ae2lt:crystal_catalyzer",
-            "output": {"id": "minecraft:gunpowder", "count": 1},
+            "output": {"id": "ae2:certus_quartz_dust", "count": 1},
             "energyPerCycle": 8000,
         }),
         os.path.join(base, "bad_unknown.json"): recipe({
@@ -82,12 +82,12 @@ def build_datapack(pack_root):
         }),
         os.path.join(base, "bad_type.json"): recipe({
             "type": "othermod:not_catalyzer",
-            "output": {"id": "minecraft:diamond_block", "count": 1},
+            "output": {"id": "ae2:engineering_processor", "count": 1},
             "energyPerCycle": 10000,
         }),
         os.path.join(other, "ignored.json"): recipe({
             "type": "ae2lt:crystal_catalyzer",
-            "output": {"id": "minecraft:coal", "count": 1},
+            "output": {"id": "ae2:silicon", "count": 1},
             "energyPerCycle": 10000,
         }),
     }
@@ -171,7 +171,8 @@ def run_case(jar, server, java_home, timeout, config_text, expect, log_path):
                 shutil.move(os.path.join(mods, name), os.path.join(backup, name))
         shutil.copy(jar, os.path.join(mods, "crystal_multiplier-selftest.jar"))
 
-        if os.path.isfile(config_file):
+        had_original_config = os.path.isfile(config_file)
+        if had_original_config:
             shutil.move(config_file, os.path.join(backup, "crystal_multiplier-common.toml"))
         if config_text is not None:
             os.makedirs(os.path.dirname(config_file), exist_ok=True)
@@ -266,8 +267,8 @@ def run_case(jar, server, java_home, timeout, config_text, expect, log_path):
         if os.path.isfile(test_jar):
             os.remove(test_jar)
         shutil.rmtree(pack_root, ignore_errors=True)
-        if config_text is not None and os.path.isfile(config_file):
-            # the synthetic config was only for this run; restore (or drop) it again
+        if config_text is not None and not had_original_config and os.path.isfile(config_file):
+            # The synthetic config was only for this run and there was nothing to restore.
             os.remove(config_file)
 
 
@@ -296,12 +297,12 @@ def main():
     failures.extend(case_failures)
 
     if not args.skip_blacklist_phase:
-        config = "[machine]\n\tautoRecipeBlacklist = [\"minecraft:emerald\"]\n"
+        config = "[machine]\n\tautoRecipeBlacklist = [\"ae2:logic_processor\"]\n"
         log2 = os.path.join(tempfile.gettempdir(), "cm_recipe_test_blacklist.log")
         ids2, case_failures = run_case(jar, args.server, args.java_home, args.timeout, config, PHASE2, log2)
-        print("phase 2 mirrored:", ids2, "(autoRecipeBlacklist excluded emerald)")
-        if "minecraft:emerald" in ids2:
-            case_failures.append("autoRecipeBlacklist did not exclude minecraft:emerald")
+        print("phase 2 mirrored:", ids2, "(autoRecipeBlacklist excluded the logic processor)")
+        if "ae2:logic_processor" in ids2:
+            case_failures.append("autoRecipeBlacklist did not exclude ae2:logic_processor")
         failures.extend(case_failures)
 
     if failures:
