@@ -246,7 +246,8 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
      * pack that re-defines the same recipe type, is picked up exactly the same way. For every matching
      * json the output item becomes the seed, {@code energyPerCycle} the FE cost, the recipe's own
      * {@code time} (falling back to {@code compatTicksPerCycle}) the duration and {@code output.count}
-     * the batch size, so the numbers follow the source machine instead of a hard-coded table.</p>
+     * the batch size, so the numbers follow the source machine instead of a hard-coded table. Powder
+     * recipes are mirrored too unless {@code compatSkipKeywords} excludes them.</p>
      *
      * <p>Recipes whose items do not exist are skipped without noise, which is also how the "only when
      * that mod is installed" behaviour of the source mod's conditional recipes is reproduced.</p>
@@ -299,7 +300,8 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
             }
         }
         if (!result.isEmpty()) {
-            LOGGER.info("Mirrored {} external crystal recipe(s) from {}", result.size(), wantedTypes);
+            LOGGER.info("Mirrored {} external crystal recipe(s) from {}: {}", result.size(), wantedTypes,
+                    describe(result.keySet()));
         }
         return result;
     }
@@ -365,6 +367,16 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
             }
         }
         return 100_000;
+    }
+
+    /** Sorted {@code modid:item} list used by the "mirrored N recipes" log line. */
+    private static String describe(Set<ResourceLocation> ids) {
+        List<String> sorted = new ArrayList<>(ids.size());
+        for (ResourceLocation id : ids) {
+            sorted.add(id.toString());
+        }
+        sorted.sort(null);
+        return sorted.toString();
     }
 
     /** One parsed {@code recipeOverrides} line: which item and the two numbers it should use. */

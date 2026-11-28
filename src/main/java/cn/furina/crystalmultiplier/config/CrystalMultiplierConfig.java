@@ -179,10 +179,11 @@ public final class CrystalMultiplierConfig {
 
         COMPAT_SKIP_KEYWORDS = builder
                 .comment("External recipes whose file path contains one of these words are skipped.",
-                        "The default skips the \"dust\" folder of AE2 Lightning Tech: those recipes make",
-                        "crystal dust, not crystals.")
+                        "Empty by default: the powder / dust recipes of the source mod are mirrored as",
+                        "well, so the machine can also multiply crystal dust. Put \"dust\" in here to",
+                        "skip them.")
                 .translation(LANG_PREFIX + ".compatSkipKeywords")
-                .defineListAllowEmpty(List.of("compatSkipKeywords"), () -> List.of("dust"),
+                .defineListAllowEmpty(List.of("compatSkipKeywords"), () -> List.of(),
                         o -> o instanceof String);
 
         COMPAT_TICKS_PER_CYCLE = builder

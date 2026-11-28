@@ -186,10 +186,11 @@ public final class RandomSideTextures {
         }
         List<ResourceLocation> pool = new ArrayList<>(stitched.isEmpty() ? candidates : stitched);
         pool.sort(null);
-        java.util.Collections.shuffle(pool, new java.util.Random(System.nanoTime()));
+        // Face assignment lives in a Minecraft free helper so it can be unit tested offline.
+        int[] order = SideFaceAssignment.faceOrder(pool.size(), System.nanoTime());
         Map<Direction, ResourceLocation> picks = new EnumMap<>(Direction.class);
-        for (int i = 0; i < SIDES.size(); i++) {
-            picks.put(SIDES.get(i), pool.get(i % pool.size()));
+        for (int i = 0; i < Math.min(SIDES.size(), order.length); i++) {
+            picks.put(SIDES.get(i), pool.get(order[i]));
         }
         return picks;
     }
