@@ -72,6 +72,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -86,11 +88,30 @@ jobs:
           cp "$GITHUB_WORKSPACE/LICENSE" . || true
           ls -la
 
+      - name: 生成 Release 正文（取自 CHANGELOG.md）
+        run: |
+          python3 - "$GITHUB_REF_NAME" <<'PY'
+          import re
+          import sys
+
+          tag = sys.argv[1].lstrip('v')
+          text = open('CHANGELOG.md', encoding='utf-8').read()
+          match = re.search(r'^##\s+' + re.escape(tag) + r'(?:\s|$).*?(?=^##\s|\Z)', text, re.S | re.M)
+          if match:
+              section = match.group(0).strip()
+          else:
+              section = '（CHANGELOG.md 里还没有 ' + tag + ' 的条目）'
+          body = (section
+                  + '\n\n---\n\n'
+                  + '**下载**：Minecraft 1.20.1 (Forge) 用 crystal_multiplier-<版本>-mc1.20.1.jar，'
+                  + '1.21.1 (NeoForge) 用 crystal_multiplier-<版本>-mc1.21.1.jar，放进 mods/ 即可；'
+                  + 'SHA256SUMS.txt 可以校验下载是否完整。\n')
+          open('release_body.md', 'w', encoding='utf-8').write(body)
+          PY
+
       - name: 发布
         uses: softprops/action-gh-release@v2
         with:
           files: out/*
+          body_path: release_body.md
           generate_release_notes: true
-          body: |
-            Minecraft 1.20.1 (Forge) 与 1.21.1 (NeoForge) 两个版本，同一个版本号放在一个 Release 里。
-            下载对应游戏版本的 jar 放进 mods/ 即可。

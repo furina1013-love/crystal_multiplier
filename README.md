@@ -183,6 +183,13 @@ AE2 的物品只用注册名（`ae2:certus_quartz_crystal` 等）与标签访问
 
 若在国内下载 Gradle 过慢，可把 `gradle/wrapper/gradle-wrapper.properties` 里的 `distributionUrl` 换成 `https://mirrors.huaweicloud.com/gradle/gradle-8.5-bin.zip`。
 
+## 发布与下载
+
+- **更新内容写在 [CHANGELOG.md](CHANGELOG.md)**：打 tag 后，流水线会自动取该版本那一段作为 GitHub Release 正文，
+  同时附上自动生成的 commit 对比链接。
+- 构建完成后拉一份到本地：`python3 tools/pull_release.py v1.10.4`（不带参数则取最新 Release），
+  两个 jar 会下载到 `dist/`，脚本会打印各自 sha256 并在有 `SHA256SUMS.txt` 时自动比对。
+
 ## 测试
 
 仓库自带两个可离线跑的测试脚本（都在 `tools/` 下）：
