@@ -81,7 +81,7 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
                 continue;
             }
             ResourceLocation resultId = BuiltInRegistries.ITEM.getKey(result.getItem());
-            if (resultId == null
+            if (resultId == null || isPressCreation(source, resultId)
                     || AutoCrystalRecipes.isBlacklisted(result.getItem(), resultId, blacklist)) {
                 continue;
             }
@@ -146,6 +146,20 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
             }
         }
         return recipes;
+    }
+
+    /** Press-crafting recipes make the press itself; they are tooling, not board recipes. */
+    private static boolean isPressCreation(JsonObject source, ResourceLocation resultId) {
+        if (resultId.getPath().endsWith("_press")) {
+            return true;
+        }
+        JsonObject ingredients = source.getAsJsonObject("ingredients");
+        JsonObject top = ingredients == null ? null : ingredients.getAsJsonObject("top");
+        String topId = top == null ? null : string(top, "item");
+        if (topId == null && top != null) {
+            topId = string(top, "id");
+        }
+        return topId != null && topId.equals(resultId.toString());
     }
 
     private static ItemStack resultStack(JsonObject source) {
