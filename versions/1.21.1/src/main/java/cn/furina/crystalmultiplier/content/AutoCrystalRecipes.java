@@ -113,7 +113,7 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
      *   <li>a seed like item ({@code *_seed}).</li>
      * </ul>
      */
-    private static boolean isBlacklisted(Item item, ResourceLocation itemId, List<String> userBlacklist) {
+    static boolean isBlacklisted(Item item, ResourceLocation itemId, List<String> userBlacklist) {
         if (item == null || item == Items.AIR || itemId == null) {
             return true;
         }

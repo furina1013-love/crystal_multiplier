@@ -1,0 +1,12 @@
+{
+  "type": "crystal_multiplier:processing",
+  "input": {
+    "tag": "forge:ingots/gold"
+  },
+  "result": {
+    "item": "ae2:printed_logic_processor",
+    "count": 1
+  },
+  "energy_per_tick": 40,
+  "ticks": 100
+}

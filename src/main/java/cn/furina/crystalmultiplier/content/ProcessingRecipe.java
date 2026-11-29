@@ -92,6 +92,11 @@ public class ProcessingRecipe implements Recipe<Container> {
         return this.result.copy();
     }
 
+    /** Convenience overload for reload listeners and recipe displays. */
+    public ItemStack getResultItem() {
+        return this.result.copy();
+    }
+
     @Override
     public NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> list = NonNullList.create();

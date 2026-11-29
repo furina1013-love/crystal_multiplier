@@ -2,6 +2,7 @@ package cn.furina.crystalmultiplier;
 
 import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
 import cn.furina.crystalmultiplier.content.AutoCrystalRecipes;
+import cn.furina.crystalmultiplier.content.AutoProcessingRecipes;
 import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlock;
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
@@ -225,5 +226,6 @@ public class CrystalMultiplierMod {
         //  fine) - check on the first compile. AutoCrystalRecipes' constructor signature comes from the
         //  class port itself.
         event.addListener(new AutoCrystalRecipes(event.getServerResources().getRecipeManager()));
+        event.addListener(new AutoProcessingRecipes(event.getServerResources().getRecipeManager()));
     }
 }

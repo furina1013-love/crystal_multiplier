@@ -2,6 +2,7 @@ package cn.furina.crystalmultiplier;
 
 import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
 import cn.furina.crystalmultiplier.content.AutoCrystalRecipes;
+import cn.furina.crystalmultiplier.content.AutoProcessingRecipes;
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlock;
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
 import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
@@ -188,5 +189,6 @@ public class CrystalMultiplierMod {
 
     private static void onAddReloadListeners(AddReloadListenerEvent event) {
         event.addListener(new AutoCrystalRecipes(event.getServerResources().getRecipeManager()));
+        event.addListener(new AutoProcessingRecipes(event.getServerResources().getRecipeManager()));
     }
 }

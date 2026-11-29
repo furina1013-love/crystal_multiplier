@@ -4,9 +4,9 @@
     "tag": "c:dusts/certus_quartz"
   },
   "result": {
-    "id": "ae2:silicon",
+    "item": "ae2:printed_silicon",
     "count": 1
   },
-  "energy_per_tick": 40,
-  "ticks": 80
+  "energy_per_tick": 60,
+  "ticks": 120
 }

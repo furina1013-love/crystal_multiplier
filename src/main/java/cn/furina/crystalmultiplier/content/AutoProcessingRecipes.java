@@ -1,0 +1,189 @@
+package cn.furina.crystalmultiplier.content;
+
+import cn.furina.crystalmultiplier.CrystalMultiplierMod;
+import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.logging.LogUtils;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.NotNull;
+import org.slf4j.Logger;
+
+/**
+ * Mirrors template-free AE2 inscriber recipes into the generic processing machine.
+ *
+ * <p>Only {@code mode=inscribe} recipes with a middle ingredient and a press on top are eligible.
+ * The press is tooling, not an ingredient, so it is intentionally not represented in our one-input
+ * recipe. Recipes with a bottom ingredient (the normal processor assembly step) are skipped because
+ * dropping an ingredient would change the recipe. This also makes addon support data driven: any
+ * addon that ships a printable board in the same shape is picked up automatically.</p>
+ */
+public final class AutoProcessingRecipes extends SimplePreparableReloadListener<Void> {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final int DEFAULT_ENERGY_PER_TICK = 40;
+    private static final int DEFAULT_TICKS = 100;
+
+    private final RecipeManager recipeManager;
+
+    public AutoProcessingRecipes(RecipeManager recipeManager) {
+        this.recipeManager = recipeManager;
+    }
+
+    @Override
+    protected Void prepare(@NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+        return null;
+    }
+
+    @Override
+    protected void apply(Void unused, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+        if (CrystalMultiplierConfig.disableAutoRecipes()) {
+            return;
+        }
+
+        Collection<Recipe<?>> existing = this.recipeManager.getRecipes();
+        List<Recipe<?>> all = new ArrayList<>(existing.size() + 16);
+        all.addAll(existing);
+
+        Set<Item> coveredOutputs = new HashSet<>();
+        for (Recipe<?> recipe : existing) {
+            if (recipe instanceof ProcessingRecipe processing) {
+                coveredOutputs.add(processing.getResultItem().getItem());
+            }
+        }
+
+        List<String> blacklist = CrystalMultiplierConfig.autoRecipeBlacklist();
+        int added = 0;
+        List<String> mirrored = new ArrayList<>();
+        for (Map.Entry<ResourceLocation, JsonObject> entry : readInscriberRecipes(resourceManager).entrySet()) {
+            ResourceLocation sourceId = entry.getKey();
+            JsonObject source = entry.getValue();
+            ItemStack result = resultStack(source);
+            if (result.isEmpty()) {
+                continue;
+            }
+            ResourceLocation resultId = ForgeRegistries.ITEMS.getKey(result.getItem());
+            if (resultId == null
+                    || AutoCrystalRecipes.isBlacklisted(result.getItem(), resultId, blacklist)) {
+                continue;
+            }
+
+            JsonObject ingredients = source.getAsJsonObject("ingredients");
+            JsonObject middle = ingredients.getAsJsonObject("middle");
+            if (middle == null || middle.isJsonNull()) {
+                continue;
+            }
+            Ingredient input;
+            try {
+                input = Ingredient.fromJson(middle);
+            } catch (RuntimeException exception) {
+                LOGGER.debug("crystal_multiplier: skipping inscriber recipe {} with invalid middle ingredient", sourceId, exception);
+                continue;
+            }
+            if (input.getItems().length == 0 || !coveredOutputs.add(result.getItem())) {
+                continue;
+            }
+
+            ResourceLocation recipeId = new ResourceLocation(CrystalMultiplierMod.MODID,
+                    "processing/auto_inscriber_" + sourceId.getNamespace() + "_"
+                            + sourceId.getPath().replace('/', '_'));
+            if (this.recipeManager.byKey(recipeId).isPresent()) {
+                continue;
+            }
+            all.add(new ProcessingRecipe(recipeId, input, result, DEFAULT_ENERGY_PER_TICK, DEFAULT_TICKS));
+            mirrored.add(resultId.toString());
+            added++;
+        }
+
+        if (added > 0) {
+            this.recipeManager.replaceRecipes(all);
+            LOGGER.info("crystal_multiplier: mirrored {} template-free inscriber recipe(s): {}", added, mirrored);
+        }
+    }
+
+    @Override
+    public @NotNull String getName() {
+        return CrystalMultiplierMod.MODID + ":auto_processing_recipes";
+    }
+
+    /** Reads both Forge's {@code recipes/} and NeoForge's singular {@code recipe/} resource folders. */
+    private static Map<ResourceLocation, JsonObject> readInscriberRecipes(ResourceManager resourceManager) {
+        Map<ResourceLocation, JsonObject> recipes = new TreeMap<>();
+        for (String folder : List.of("recipes", "recipe")) {
+            Map<ResourceLocation, ?> files = resourceManager.listResources(folder,
+                    path -> path.getPath().endsWith(".json"));
+            for (Map.Entry<ResourceLocation, ?> entry : files.entrySet()) {
+                ResourceLocation file = entry.getKey();
+                try (var reader = resourceManager.getResource(file).orElseThrow().openAsReader()) {
+                    JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+                    if (!"ae2:inscriber".equals(string(root, "type"))
+                            || !"inscribe".equals(string(root, "mode"))) {
+                        continue;
+                    }
+                    JsonObject ingredients = root.getAsJsonObject("ingredients");
+                    if (ingredients == null || ingredients.has("bottom") || !ingredients.has("middle")
+                            || !ingredients.has("top")) {
+                        continue;
+                    }
+                    recipes.put(file, root);
+                } catch (IOException | RuntimeException exception) {
+                    LOGGER.debug("crystal_multiplier: skipping unreadable recipe {}", file, exception);
+                }
+            }
+        }
+        return recipes;
+    }
+
+    private static ItemStack resultStack(JsonObject source) {
+        JsonElement result = source.get("result");
+        if (result == null || result.isJsonNull()) {
+            return ItemStack.EMPTY;
+        }
+        String id;
+        int count = 1;
+        if (result.isJsonPrimitive()) {
+            id = result.getAsString();
+        } else {
+            JsonObject object = result.getAsJsonObject();
+            id = string(object, "id");
+            if (id == null) {
+                id = string(object, "item");
+            }
+            if (object.has("count")) {
+                count = Math.max(1, object.get("count").getAsInt());
+            }
+        }
+        if (id == null) {
+            return ItemStack.EMPTY;
+        }
+        ResourceLocation itemId = ResourceLocation.tryParse(id);
+        if (itemId == null) {
+            return ItemStack.EMPTY;
+        }
+        Item item = ForgeRegistries.ITEMS.getValue(itemId);
+        return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item, count);
+    }
+
+    private static String string(JsonObject object, String key) {
+        return object.has(key) && !object.get(key).isJsonNull() ? object.get(key).getAsString() : null;
+    }
+}
