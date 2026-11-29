@@ -169,8 +169,7 @@ public class CrystalMultiplierMod {
                     output.accept(processingBlock.getItemStack());
                 })
                 .build());
-
-
+    }
 
     public CrystalMultiplierMod() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CrystalMultiplierConfig.SPEC,
