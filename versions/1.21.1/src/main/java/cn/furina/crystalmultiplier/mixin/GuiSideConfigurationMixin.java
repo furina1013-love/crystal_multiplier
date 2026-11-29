@@ -1,7 +1,7 @@
 package cn.furina.crystalmultiplier.mixin;
 
-import cn.furina.crystalmultiplier.client.gui.AeOutputButton;
 import cn.furina.crystalmultiplier.client.gui.CrystalChildAdder;
+import cn.furina.crystalmultiplier.client.gui.MachineToggleButton;
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.window.GuiSideConfiguration;
@@ -17,8 +17,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Adds the "AE" output switch to the side configuration window of the crystal multiplier, next to
- * Mekanism's own auto-eject button. Other machines are left untouched (the tile check below).
+ * Adds the per-machine switches (AE output / stock stop / stock start) to the side configuration
+ * window of the crystal multiplier (1.21.1: the constructor takes an extra SelectedWindowData).
  */
 @Mixin(value = GuiSideConfiguration.class, remap = false)
 public abstract class GuiSideConfigurationMixin {
@@ -30,15 +30,20 @@ public abstract class GuiSideConfigurationMixin {
     private TileEntityMekanism tile;
 
     @Inject(method = "<init>", at = @At("TAIL"), remap = false)
-    private void crystal$addAeOutputButton(IGuiWrapper gui, int x, int y, TileEntityMekanism tile, SelectedWindowData windowData, CallbackInfo ci) {
+    private void crystal$addAeOutputButton(IGuiWrapper gui, int x, int y, TileEntityMekanism tile,
+                                           SelectedWindowData windowData, CallbackInfo ci) {
         if (!(tile instanceof CrystalMultiplierBlockEntity machine)) {
             return;
         }
         try {
-            // Mekanism's auto-eject button sits at (136, 6); put ours right below it.
-            ((CrystalChildAdder) (Object) this).crystal$addChild(new AeOutputButton(gui, 136, 24, machine));
+            ((CrystalChildAdder) (Object) this).crystal$addChild(
+                    new MachineToggleButton(gui, 136, 24, machine, MachineToggleButton.Kind.AE_OUTPUT));
+            ((CrystalChildAdder) (Object) this).crystal$addChild(
+                    new MachineToggleButton(gui, 136, 42, machine, MachineToggleButton.Kind.STOCK_STOP));
+            ((CrystalChildAdder) (Object) this).crystal$addChild(
+                    new MachineToggleButton(gui, 136, 60, machine, MachineToggleButton.Kind.STOCK_START));
         } catch (Throwable t) {
-            LOGGER.warn("crystal_multiplier: could not add the AE output button to the side configuration window", t);
+            LOGGER.warn("crystal_multiplier: could not add the per-machine buttons", t);
         }
     }
 }

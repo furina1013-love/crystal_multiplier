@@ -75,5 +75,7 @@
   "crystal_multiplier.configuration.machine.stockStartItems": "Start watch list",
   "crystal_multiplier.configuration.machine.stockStartItems.tooltip": "Output ids watched by the start condition, one per line. Empty = watch the recipe output.",
   "crystal_multiplier.configuration.machine.stockStartThreshold": "Start threshold",
-  "crystal_multiplier.configuration.machine.stockStartThreshold.tooltip": "Stock count at or below which crafting resumes."
+  "crystal_multiplier.configuration.machine.stockStartThreshold.tooltip": "Stock count at or below which crafting resumes.",
+  "crystal_multiplier.gui.stock_toggle.on": "ON (this machine stops/starts at its thresholds)",
+  "crystal_multiplier.gui.stock_toggle.off": "OFF (this machine ignores stock control)"
 }

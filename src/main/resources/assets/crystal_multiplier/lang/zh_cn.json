@@ -75,5 +75,7 @@
   "crystal_multiplier.configuration.machine.stockStartItems": "开工监听物品",
   "crystal_multiplier.configuration.machine.stockStartItems.tooltip": "开工条件监听的物品 id，一行一个。留空 = 监听配方自身产物。",
   "crystal_multiplier.configuration.machine.stockStartThreshold": "开工库存阈值",
-  "crystal_multiplier.configuration.machine.stockStartThreshold.tooltip": "库存低于等于该数量时恢复生产。"
+  "crystal_multiplier.configuration.machine.stockStartThreshold.tooltip": "库存低于等于该数量时恢复生产。",
+  "crystal_multiplier.gui.stock_toggle.on": "开（该机器：按上面设置的阈值启停）",
+  "crystal_multiplier.gui.stock_toggle.off": "关（该机器：不参与按库存启停）"
 }
