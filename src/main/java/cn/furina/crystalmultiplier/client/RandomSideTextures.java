@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -319,6 +320,8 @@ public final class RandomSideTextures {
     private static final class SidedModel implements BakedModel {
         private final BakedModel base;
         private final Map<Direction, TextureAtlasSprite> sprites = new EnumMap<>(Direction.class);
+        /** Rebuilding the quads on every frame clones every vertex again; cache per state and side. */
+        private final Map<BlockState, Map<Direction, List<BakedQuad>>> quadCache = new HashMap<>();
 
         SidedModel(BakedModel base) {
             this.base = base;
@@ -327,8 +330,15 @@ public final class RandomSideTextures {
         @Override
         public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction,
                                                  @NotNull RandomSource random) {
+            Map<Direction, List<BakedQuad>> byDirection = this.quadCache.computeIfAbsent(state,
+                    ignored -> new HashMap<>());
+            List<BakedQuad> cached = byDirection.get(direction);
+            if (cached != null) {
+                return cached;
+            }
             List<BakedQuad> quads = this.base.getQuads(state, direction, random);
             if (quads.isEmpty()) {
+                byDirection.put(direction, quads);
                 return quads;
             }
             List<BakedQuad> out = new ArrayList<>(quads.size());
@@ -344,6 +354,7 @@ public final class RandomSideTextures {
                 out.add(new BakedQuad(quad.getVertices().clone(), quad.getTintIndex(), quad.getDirection(), sprite,
                         true, true));
             }
+            byDirection.put(direction, out);
             return out;
         }
 

@@ -89,6 +89,8 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     private boolean seedValid;
     /** Per-machine switch: hand every finished batch straight to an adjacent ME network. */
     private boolean aeOutput;
+    /** Last AE2 side that accepted output; a runtime hint only, never serialised. */
+    private Direction aeSideHint;
     /** Game time of the last eject chime, so the sound keeps a minimum distance (not serialised). */
     private long lastEjectSoundTick = -EJECT_SOUND_COOLDOWN_TICKS;
     /** Last comparator value we announced, -1 means "nothing announced yet". Not serialised. */
@@ -114,6 +116,17 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     /** Whether finished batches go into an adjacent ME network instead of the output slots. */
     public boolean isAeOutputEnabled() {
         return this.aeOutput;
+    }
+
+    /** Side of the machine that last had a working ME network, or {@code null} when unknown. */
+    @Nullable
+    public Direction getAeSideHint() {
+        return this.aeSideHint;
+    }
+
+    /** Remembers (or clears) the side hint; see {@code Ae2Output}. */
+    public void setAeSideHint(@Nullable Direction side) {
+        this.aeSideHint = side;
     }
 
     /** Toggled from the machine GUI; synced to the client through the container trackers. */

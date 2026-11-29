@@ -52,7 +52,7 @@ final class Ae2Output {
         if (level == null || level.isClientSide) {
             return 0;
         }
-        MEStorage storage = findStorage(level, machine.getBlockPos());
+        MEStorage storage = findStorage(level, machine.getBlockPos(), machine);
         if (storage == null) {
             return 0;
         }
@@ -80,7 +80,7 @@ final class Ae2Output {
             // Idle machine: do not even walk the six neighbours, this runs every tick.
             return 0;
         }
-        MEStorage storage = findStorage(level, machine.getBlockPos());
+        MEStorage storage = findStorage(level, machine.getBlockPos(), machine);
         if (storage == null) {
             return 0;
         }
@@ -108,44 +108,60 @@ final class Ae2Output {
     }
 
     /** First neighbour that exposes a booted grid node with network storage, or {@code null}. */
-    private static MEStorage findStorage(Level level, BlockPos origin) {
+    private static MEStorage findStorage(Level level, BlockPos origin, CrystalMultiplierBlockEntity machine) {
+        // The side that worked last time is tried first: the six way scan is the hot path here and a
+        // quick look at one neighbour is enough as long as the cable stays where it is. A stale hint
+        // is dropped immediately; the MEStorage itself is never cached (it would void items).
+        Direction hint = machine.getAeSideHint();
+        if (hint != null) {
+            MEStorage cached = storageAt(level, origin, hint);
+            if (cached != null) {
+                return cached;
+            }
+            machine.setAeSideHint(null);
+        }
         for (Direction side : Direction.values()) {
-            BlockPos neighbour = origin.relative(side);
-            if (!level.isLoaded(neighbour)) {
-                continue;
-            }
-            IInWorldGridNodeHost host = GridHelper.getNodeHost(level, neighbour);
-            if (host == null) {
-                continue;
-            }
-            IGridNode node = host.getGridNode(side.getOpposite());
-            if (node == null) {
-                // Cables and interfaces expose their node on the sides they actually connect to;
-                // fall back to any side of the neighbour so a cable that only meets the machine
-                // through a part is still found.
-                for (Direction other : Direction.values()) {
-                    node = host.getGridNode(other);
-                    if (node != null) {
-                        break;
-                    }
-                }
-            }
-            if (node == null || !node.hasGridBooted()) {
-                continue;
-            }
-            IGrid grid = node.getGrid();
-            if (grid == null) {
-                continue;
-            }
-            IStorageService service = grid.getService(IStorageService.class);
-            if (service == null) {
-                continue;
-            }
-            MEStorage storage = service.getInventory();
+            MEStorage storage = storageAt(level, origin, side);
             if (storage != null) {
+                machine.setAeSideHint(side);
                 return storage;
             }
         }
         return null;
+    }
+
+    private static MEStorage storageAt(Level level, BlockPos origin, Direction side) {
+        BlockPos neighbour = origin.relative(side);
+        if (!level.isLoaded(neighbour)) {
+            return null;
+        }
+        IInWorldGridNodeHost host = GridHelper.getNodeHost(level, neighbour);
+        if (host == null) {
+            return null;
+        }
+        IGridNode node = host.getGridNode(side.getOpposite());
+        if (node == null) {
+            // Cables and interfaces expose their node on the sides they actually connect to;
+            // fall back to any side of the neighbour so a cable that only meets the machine
+            // through a part is still found.
+            for (Direction other : Direction.values()) {
+                node = host.getGridNode(other);
+                if (node != null) {
+                    break;
+                }
+            }
+        }
+        if (node == null || !node.hasGridBooted()) {
+            return null;
+        }
+        IGrid grid = node.getGrid();
+        if (grid == null) {
+            return null;
+        }
+        IStorageService service = grid.getService(IStorageService.class);
+        if (service == null) {
+            return null;
+        }
+        return service.getInventory();
     }
 }

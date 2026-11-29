@@ -113,7 +113,7 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
      *   <li>a seed like item ({@code *_seed}).</li>
      * </ul>
      */
-    private static boolean isBlacklisted(Item item, ResourceLocation itemId, Set<String> userBlacklist) {
+    private static boolean isBlacklisted(Item item, ResourceLocation itemId, List<String> userBlacklist) {
         if (item == null || item == Items.AIR || itemId == null) {
             return true;
         }
@@ -121,7 +121,7 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
         if (BLACKLISTED_NAMESPACES.contains(namespace) || !ModList.get().isLoaded(namespace)) {
             return true;
         }
-        if (userBlacklist.contains(itemId.toString())) {
+        if (matchesUserBlacklist(item, itemId, userBlacklist)) {
             return true;
         }
         if (item instanceof BlockItem) {
@@ -219,7 +219,7 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
         }
         // 兜底：扫描注册表，任何模组里 id 带 crystal 的物品都补一条配方，
         // 这样 AE2 附属（appflux / extendedae / 其它）里的水晶不需要一个个手写。
-        Set<String> userBlacklist = new HashSet<>(CrystalMultiplierConfig.autoRecipeBlacklist());
+        List<String> userBlacklist = CrystalMultiplierConfig.autoRecipeBlacklist();
         for (Map.Entry<ResourceKey<Item>, Item> entry : BuiltInRegistries.ITEM.entrySet()) {
             ResourceLocation itemId = entry.getKey().location();
             if (!itemId.getPath().contains("crystal")) {
@@ -307,7 +307,7 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
         if (folders.isEmpty()) {
             return Map.of();
         }
-        Set<String> blacklist = new HashSet<>(CrystalMultiplierConfig.autoRecipeBlacklist());
+        List<String> blacklist = CrystalMultiplierConfig.autoRecipeBlacklist();
         List<String> skipWords = CrystalMultiplierConfig.compatSkipKeywords();
         int defaultTicks = Math.max(1, CrystalMultiplierConfig.compatTicksPerCycle());
         Map<ResourceLocation, int[]> result = new LinkedHashMap<>();
@@ -406,6 +406,33 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
             }
         }
         return 100_000;
+    }
+
+
+    /**
+     * User blacklist entries are matched as: exact id ({@code modid:item}), whole namespace
+     * ({@code modid:*}) or item tag ({@code #namespace:path}). One hit is enough to exclude the item.
+     */
+    private static boolean matchesUserBlacklist(Item item, ResourceLocation itemId, List<String> entries) {
+        for (String raw : entries) {
+            String entry = raw.trim();
+            if (entry.isEmpty()) {
+                continue;
+            }
+            if (entry.startsWith("#")) {
+                ResourceLocation tagId = ResourceLocation.tryParse(entry.substring(1));
+                if (tagId != null && new ItemStack(item).is(TagKey.create(Registries.ITEM, tagId))) {
+                    return true;
+                }
+            } else if (entry.endsWith(":*")) {
+                if (itemId.getNamespace().equals(entry.substring(0, entry.length() - 2))) {
+                    return true;
+                }
+            } else if (entry.equals(itemId.toString())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Sorted {@code modid:item} list used by the "mirrored N recipes" log line. */
