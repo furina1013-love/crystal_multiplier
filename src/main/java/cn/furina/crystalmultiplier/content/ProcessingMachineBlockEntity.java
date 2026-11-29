@@ -6,8 +6,7 @@ import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import net.minecraft.world.level.block.Block;
-import net.minecraftforge.registries.RegistryObject;
+import mekanism.api.providers.IBlockProvider;
 import mekanism.api.RelativeSide;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.math.FloatingLong;
@@ -100,7 +99,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     /** Game time of the last eject chime, so the sound keeps a minimum distance (not serialised). */
     private long lastEjectSoundTick = -EJECT_SOUND_COOLDOWN_TICKS;
 
-    public ProcessingMachineBlockEntity(RegistryObject<Block> blockProvider, BlockPos pos, BlockState state) {
+    public ProcessingMachineBlockEntity(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -108,7 +107,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         this(blockProviderFor(state.getBlock()), pos, state);
     }
 
-    private static RegistryObject<Block> blockProviderFor(Block block) {
+    private static IBlockProvider blockProviderFor(Block block) {
         if (block == CrystalMultiplierMod.PROCESSING_BLOCK.getBlock()) {
             return CrystalMultiplierMod.PROCESSING_BLOCK;
         }
