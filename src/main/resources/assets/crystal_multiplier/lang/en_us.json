@@ -63,5 +63,17 @@
   "crystal_multiplier.configuration.machine.compatTicksPerCycle": "Default ticks per external recipe",
   "crystal_multiplier.configuration.machine.compatTicksPerCycle.tooltip": "Ticks one mirrored recipe needs when the source recipe has no time of its own; tier speed and baseSpeedMultiplier still apply on top.",
   "crystal_multiplier.configuration.machine.autoRecipeBlacklist": "Generated recipe blacklist",
-  "crystal_multiplier.configuration.machine.autoRecipeBlacklist.tooltip": "Items listed here never get an automatically generated recipe, one modid:item per line. Matching is OR: any single hit (this list, a tool tag, a placeable block, a seed-like id) excludes the item."
+  "crystal_multiplier.configuration.machine.autoRecipeBlacklist.tooltip": "Items listed here never get an automatically generated recipe, one modid:item per line. Matching is OR: any single hit (this list, a tool tag, a placeable block, a seed-like id) excludes the item.",
+  "crystal_multiplier.configuration.machine.stockStopEnabled": "Auto stop at stock level",
+  "crystal_multiplier.configuration.machine.stockStopEnabled.tooltip": "Pauses new batches once the ME network reachable from the machine holds the recipe output at or above stockStopThreshold. A running batch finishes; without a network the machine runs as usual.",
+  "crystal_multiplier.configuration.machine.stockStopItems": "Stop watch list",
+  "crystal_multiplier.configuration.machine.stockStopItems.tooltip": "Output ids to watch, one per line. Empty = watch each machine recipe output.",
+  "crystal_multiplier.configuration.machine.stockStopThreshold": "Stop threshold",
+  "crystal_multiplier.configuration.machine.stockStopThreshold.tooltip": "Stock count at or above which new batches pause.",
+  "crystal_multiplier.configuration.machine.stockStartEnabled": "Auto start at stock level",
+  "crystal_multiplier.configuration.machine.stockStartEnabled.tooltip": "Only start crafting when the watched stock is at or below stockStartThreshold; combined with the stop option this forms a hysteresis window.",
+  "crystal_multiplier.configuration.machine.stockStartItems": "Start watch list",
+  "crystal_multiplier.configuration.machine.stockStartItems.tooltip": "Output ids watched by the start condition, one per line. Empty = watch the recipe output.",
+  "crystal_multiplier.configuration.machine.stockStartThreshold": "Start threshold",
+  "crystal_multiplier.configuration.machine.stockStartThreshold.tooltip": "Stock count at or below which crafting resumes."
 }

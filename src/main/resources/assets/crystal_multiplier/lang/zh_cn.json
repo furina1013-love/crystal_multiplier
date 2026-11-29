@@ -63,5 +63,17 @@
   "crystal_multiplier.configuration.machine.compatTicksPerCycle": "外部配方默认每批耗时",
   "crystal_multiplier.configuration.machine.compatTicksPerCycle.tooltip": "被镜像的配方自己没有写处理时间时，每批使用的 tick 数；之后还会再除以档位速度倍率与基础速度倍率。",
   "crystal_multiplier.configuration.machine.autoRecipeBlacklist": "自动配方黑名单",
-  "crystal_multiplier.configuration.machine.autoRecipeBlacklist.tooltip": "这里列出的物品不会生成自动配方，一行一个「模组:物品」。匹配规则是「任一命中即排除」：命中本列表、工具标签（原版 / c:tools / forge:tools）、可放置方块、种子类名字中的任意一条，就不会生成配方。"
+  "crystal_multiplier.configuration.machine.autoRecipeBlacklist.tooltip": "这里列出的物品不会生成自动配方，一行一个「模组:物品」。匹配规则是「任一命中即排除」：命中本列表、工具标签（原版 / c:tools / forge:tools）、可放置方块、种子类名字中的任意一条，就不会生成配方。",
+  "crystal_multiplier.configuration.machine.stockStopEnabled": "按库存自动停机",
+  "crystal_multiplier.configuration.machine.stockStopEnabled.tooltip": "开启后，机器贴着 AE2 网络且网络中该配方产物的数量达到 stockStopThreshold 时，暂停开新批次；已开的不中断。没连网络则照常运行。",
+  "crystal_multiplier.configuration.machine.stockStopItems": "停机监听物品",
+  "crystal_multiplier.configuration.machine.stockStopItems.tooltip": "要监听的产物 id，一行一个。留空 = 自动监听每台机器配方自身的产物。",
+  "crystal_multiplier.configuration.machine.stockStopThreshold": "停机库存阈值",
+  "crystal_multiplier.configuration.machine.stockStopThreshold.tooltip": "库存达到该数量即暂停开新批次。",
+  "crystal_multiplier.configuration.machine.stockStartEnabled": "按库存自动开工",
+  "crystal_multiplier.configuration.machine.stockStartEnabled.tooltip": "开启后（且已连网），只有当监听库存低于等于 stockStartThreshold 时才开始生产；与停机选项配合形成一个回差区间，避免来回抖动。",
+  "crystal_multiplier.configuration.machine.stockStartItems": "开工监听物品",
+  "crystal_multiplier.configuration.machine.stockStartItems.tooltip": "开工条件监听的物品 id，一行一个。留空 = 监听配方自身产物。",
+  "crystal_multiplier.configuration.machine.stockStartThreshold": "开工库存阈值",
+  "crystal_multiplier.configuration.machine.stockStartThreshold.tooltip": "库存低于等于该数量时恢复生产。"
 }

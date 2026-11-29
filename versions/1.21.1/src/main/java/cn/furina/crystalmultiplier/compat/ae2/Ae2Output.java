@@ -107,6 +107,52 @@ final class Ae2Output {
         return moved;
     }
 
+    /** The booted grid of the machine's neighbourhood, or {@code null}. */
+    /** Total stored amount of {@code item} in the reachable network. */
+    static long storedAmount(CrystalMultiplierBlockEntity machine, net.minecraft.world.item.ItemStack item) {
+        Level level = machine.getLevel();
+        if (level == null || level.isClientSide || item.isEmpty()) {
+            return 0L;
+        }
+        appeng.api.networking.IGrid grid = network(machine);
+        if (grid == null) {
+            return 0L;
+        }
+        appeng.api.stacks.AEItemKey key = appeng.api.stacks.AEItemKey.of(item);
+        if (key == null) {
+            return 0L;
+        }
+        appeng.api.networking.storage.IStorageService storage =
+                grid.getService(appeng.api.networking.storage.IStorageService.class);
+        if (storage == null) {
+            return 0L;
+        }
+        return storage.getInventory().getAvailableStacks().get(key);
+    }
+
+    static appeng.api.networking.IGrid network(CrystalMultiplierBlockEntity machine) {
+        Level level = machine.getLevel();
+        if (level == null || level.isClientSide) {
+            return null;
+        }
+        Direction hint = machine.getAeSideHint();
+        if (hint != null) {
+            appeng.api.networking.IGrid grid = gridAt(level, machine.getBlockPos(), hint);
+            if (grid != null) {
+                return grid;
+            }
+            machine.setAeSideHint(null);
+        }
+        for (Direction side : Direction.values()) {
+            appeng.api.networking.IGrid grid = gridAt(level, machine.getBlockPos(), side);
+            if (grid != null) {
+                machine.setAeSideHint(side);
+                return grid;
+            }
+        }
+        return null;
+    }
+
     /** First neighbour that exposes a booted grid node with network storage, or {@code null}. */
     private static MEStorage findStorage(Level level, BlockPos origin, CrystalMultiplierBlockEntity machine) {
         // The side that worked last time is tried first: the six way scan is the hot path here and a
@@ -131,6 +177,19 @@ final class Ae2Output {
     }
 
     private static MEStorage storageAt(Level level, BlockPos origin, Direction side) {
+        IGrid grid = gridAt(level, origin, side);
+        if (grid == null) {
+            return null;
+        }
+        IStorageService service = grid.getService(IStorageService.class);
+        if (service == null) {
+            return null;
+        }
+        return service.getInventory();
+    }
+
+    /** The booted grid behind one specific side, or {@code null}. */
+    private static IGrid gridAt(Level level, BlockPos origin, Direction side) {
         BlockPos neighbour = origin.relative(side);
         if (!level.isLoaded(neighbour)) {
             return null;
@@ -154,14 +213,6 @@ final class Ae2Output {
         if (node == null || !node.hasGridBooted()) {
             return null;
         }
-        IGrid grid = node.getGrid();
-        if (grid == null) {
-            return null;
-        }
-        IStorageService service = grid.getService(IStorageService.class);
-        if (service == null) {
-            return null;
-        }
-        return service.getInventory();
+        return node.getGrid();
     }
 }

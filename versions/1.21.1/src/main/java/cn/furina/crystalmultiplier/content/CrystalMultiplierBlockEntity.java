@@ -459,8 +459,67 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         return null;
     }
 
+    /**
+     * The stock based run/stop gate (feature 12). Returns true when crafting may start:
+     * <ul>
+     *   <li>no reachable ME network - the gate is ignored, the machine runs as usual;</li>
+     *   <li>stockStop on and watched stock at or above the stop threshold - blocked;</li>
+     *   <li>stockStart on and watched stock above the start threshold - blocked;</li>
+     *   <li>otherwise allowed.</li>
+     * </ul>
+     * The watched item is the recipe output itself unless stockStopItems / stockStartItems say
+     * otherwise (one id per line, resolved against the recipe output stack).
+     */
+    private boolean stockGateAllows(ItemStack result) {
+        boolean stopOn = CrystalMultiplierConfig.stockStopEnabled();
+        boolean startOn = CrystalMultiplierConfig.stockStartEnabled();
+        if (!stopOn && !startOn) {
+            return true;
+        }
+        appeng.api.networking.IGrid grid = Ae2Compat.network(this);
+        if (grid == null) {
+            // No network reachable: nothing to measure, keep the machine running.
+            return true;
+        }
+        long stored = Ae2Compat.storedAmount(this, result);
+        if (stopOn) {
+            List<String> stopItems = CrystalMultiplierConfig.stockStopItems();
+            long threshold = Math.max(1L, (long) CrystalMultiplierConfig.stockStopThreshold());
+            boolean watchOutput = stopItems.isEmpty();
+            if (watchOutput && stored >= threshold) {
+                return false;
+            }
+            if (!watchOutput) {
+                for (String entry : stopItems) {
+                    net.minecraft.resources.ResourceLocation id =
+                            net.minecraft.resources.ResourceLocation.tryParse(entry.trim());
+                    if (id == null) {
+                        continue;
+                    }
+                    net.minecraft.world.item.Item item =
+                            net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                            id.getNamespace(), id.getPath()));
+                    if (item == null || net.minecraft.world.item.Items.AIR == item) {
+                        continue;
+                    }
+                    if (Ae2Compat.storedAmount(this, new net.minecraft.world.item.ItemStack(item)) >= threshold) {
+                        return false;
+                    }
+                }
+            }
+        }
+        if (startOn && stored > (long) CrystalMultiplierConfig.stockStartThreshold()) {
+            return false;
+        }
+        return true;
+    }
+
     private boolean canAccept(ItemStack result, int amount) {
         if (result.isEmpty() || amount <= 0) {
+            return false;
+        }
+        if (!stockGateAllows(result)) {
             return false;
         }
         // With the AE output switch on, a connected network counts as free space, so the machine

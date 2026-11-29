@@ -2,6 +2,7 @@ package cn.furina.crystalmultiplier.compat.ae2;
 
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import net.neoforged.fml.ModList;
 
 /**
@@ -26,6 +27,28 @@ public final class Ae2Compat {
             loaded = ModList.get().isLoaded(AE2_MODID);
         }
         return loaded;
+    }
+
+    /**
+     * The booted grid reachable from one of the machine's sides, or {@code null} when AE2 is absent,
+     * the feature is off or no neighbour hosts a network. Never cached on the machine side.
+     */
+    @Nullable
+    public static appeng.api.networking.IGrid network(CrystalMultiplierBlockEntity machine) {
+        if (!isLoaded() || !machine.isAeOutputEnabled()) {
+            return null;
+        }
+        return Ae2Output.network(machine);
+    }
+
+    /**
+     * Total stored amount of {@code item} in the reachable network (0 without a network).
+     */
+    public static long storedAmount(CrystalMultiplierBlockEntity machine, net.minecraft.world.item.ItemStack item) {
+        if (!isLoaded() || !machine.isAeOutputEnabled()) {
+            return 0L;
+        }
+        return Ae2Output.storedAmount(machine, item);
     }
 
     /**
