@@ -90,11 +90,11 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     /** Per-machine switch: hand every finished batch straight to an adjacent ME network. */
     private boolean aeOutput;
     /** Per-machine stock control: stop crafting at or above {@code stockStopThreshold}. */
-    private boolean stockStopEnabled = CrystalMultiplierConfig.stockStopEnabledDefault();
-    private int stockStopThreshold = CrystalMultiplierConfig.stockStopThresholdDefault();
+    private boolean stockStopEnabled = true;
+    private int stockStopThreshold = 1000;
     /** Per-machine stock control: only start crafting at or below {@code stockStartThreshold}. */
-    private boolean stockStartEnabled = CrystalMultiplierConfig.stockStartEnabledDefault();
-    private int stockStartThreshold = CrystalMultiplierConfig.stockStartThresholdDefault();
+    private boolean stockStartEnabled = true;
+    private int stockStartThreshold = 500;
     /** Last AE2 side that accepted output; a runtime hint only, never serialised. */
     private Direction aeSideHint;
     /** Game time of the last eject chime, so the sound keeps a minimum distance (not serialised). */

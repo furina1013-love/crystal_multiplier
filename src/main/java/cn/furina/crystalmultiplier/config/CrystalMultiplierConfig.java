@@ -40,10 +40,6 @@ public final class CrystalMultiplierConfig {
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> COMPAT_SKIP_KEYWORDS;
     public static final ForgeConfigSpec.IntValue COMPAT_TICKS_PER_CYCLE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> AUTO_RECIPE_BLACKLIST;
-    public static final ForgeConfigSpec.BooleanValue STOCK_STOP_ENABLED;
-    public static final ForgeConfigSpec.IntValue STOCK_STOP_THRESHOLD;
-    public static final ForgeConfigSpec.BooleanValue STOCK_START_ENABLED;
-    public static final ForgeConfigSpec.IntValue STOCK_START_THRESHOLD;
     public static final ForgeConfigSpec.BooleanValue DISABLE_AUTO_RECIPES;
     public static final ForgeConfigSpec.IntValue CONFIG_VERSION;
 
@@ -206,33 +202,6 @@ public final class CrystalMultiplierConfig {
                 .translation(LANG_PREFIX + ".autoRecipeBlacklist")
                 .defineListAllowEmpty(List.of("autoRecipeBlacklist"), () -> List.of(), o -> o instanceof String);
 
-        STOCK_STOP_ENABLED = builder
-                .comment("When true the machine stops crafting a batch once the ME network of an adjacent",
-                        "cable already holds the recipe's output at or above stockStopThreshold. The output is",
-                        "checked through the same connection as the AE output (any neighbour that hosts a booted",
-                        "grid); with no network reachable the machine keeps running as usual.",
-                        "Only applies while the machine's own AE output switch matters: the machine pauses",
-                        "before starting a batch, a running batch is finished.")
-                .translation(LANG_PREFIX + ".stockStopEnabled")
-                .define("stockStopEnabled", false);
-
-        STOCK_STOP_THRESHOLD = builder
-                .comment("Stock count at or above which crafting pauses (per watched item).")
-                .translation(LANG_PREFIX + ".stockStopThreshold")
-                .defineInRange("stockStopThreshold", 1000, 1, 2_000_000_000);
-
-        STOCK_START_ENABLED = builder
-                .comment("When true (and the network is reachable) the machine only starts crafting once the",
-                        "watched stock is at or below stockStartThreshold. Together with stockStopEnabled this",
-                        "gives a hysteresis window, so the machine does not flip every time one item is added.")
-                .translation(LANG_PREFIX + ".stockStartEnabled")
-                .define("stockStartEnabled", false);
-
-        STOCK_START_THRESHOLD = builder
-                .comment("Stock count at or below which crafting resumes.")
-                .translation(LANG_PREFIX + ".stockStartThreshold")
-                .defineInRange("stockStartThreshold", 500, 0, 2_000_000_000);
-
         builder.pop();
         SPEC = builder.build();
     }
@@ -329,24 +298,6 @@ public final class CrystalMultiplierConfig {
     /** Extra item ids that must never get a generated recipe (never null). */
     public static List<String> autoRecipeBlacklist() {
         return strings(AUTO_RECIPE_BLACKLIST);
-    }
-
-    public static boolean stockStopEnabledDefault() {
-        return boolOr(STOCK_STOP_ENABLED, false);
-    }
-
-    /** Items watched by the stop condition (never null). */
-    public static int stockStopThresholdDefault() {
-        return intOr(STOCK_STOP_THRESHOLD, 1000);
-    }
-
-    public static boolean stockStartEnabledDefault() {
-        return boolOr(STOCK_START_ENABLED, false);
-    }
-
-    /** Items watched by the start condition (never null). */
-    public static int stockStartThresholdDefault() {
-        return intOr(STOCK_START_THRESHOLD, 500);
     }
 
     /** Recipe types mirrored from other mods / data packs (never null). */
