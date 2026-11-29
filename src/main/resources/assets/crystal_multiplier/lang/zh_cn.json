@@ -3,6 +3,7 @@
   "block.crystal_multiplier.crystal_multiplier_advanced": "高级水晶增殖机",
   "block.crystal_multiplier.crystal_multiplier_elite": "精英水晶增殖机",
   "block.crystal_multiplier.crystal_multiplier_ultimate": "终极水晶增殖机",
+  "block.crystal_multiplier.processing_machine": "处理机",
   "crystal_multiplier.configuration.machine": "水晶增殖机（机器参数）",
   "crystal_multiplier.configuration.machine.baseEnergyMultiplier": "基础能耗倍率",
   "crystal_multiplier.configuration.machine.baseEnergyMultiplier.tooltip": "所有操作能耗的全局倍率。",

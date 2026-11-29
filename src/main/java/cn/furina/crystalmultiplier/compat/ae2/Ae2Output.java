@@ -9,15 +9,15 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.networking.storage.IStorageService;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.storage.MEStorage;
-import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
-import cn.furina.crystalmultiplier.content.CrystalSlot;
+import cn.furina.crystalmultiplier.content.AeOutputCapable;
+import cn.furina.crystalmultiplier.content.ProcessingSlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * Pushes the produced crystals straight into the ME network of the cable / interface that touches
+ * Pushes the produced items straight into the ME network of the cable / interface that touches
  * the machine (the "产物回网" behaviour of Productive Bees Genesis, reduced to what this machine
  * needs).
  *
@@ -28,7 +28,8 @@ import net.minecraft.world.level.Level;
  * silently void the output. When there is no network the method returns 0 and the normal Mekanism
  * ejector keeps handling the slots.</p>
  *
- * <p>Only loaded when AE2 is present; see {@link Ae2Compat}.</p>
+ * <p>Written against {@link AeOutputCapable}, so both the crystal multiplier and the processing
+ * machine use it. Only loaded when AE2 is present; see {@link Ae2Compat}.</p>
  */
 final class Ae2Output {
 
@@ -44,7 +45,7 @@ final class Ae2Output {
      * @param simulate {@code true} to only ask the network whether it would take the items
      * @return how many items the network accepted (all of them when {@code simulate} is set)
      */
-    static int insert(CrystalMultiplierBlockEntity machine, ItemStack stack, int amount, boolean simulate) {
+    static int insert(AeOutputCapable machine, ItemStack stack, int amount, boolean simulate) {
         if (amount <= 0 || stack.isEmpty()) {
             return 0;
         }
@@ -64,19 +65,13 @@ final class Ae2Output {
         return (int) Math.min(Math.max(accepted, 0L), Integer.MAX_VALUE);
     }
 
-    static int drain(CrystalMultiplierBlockEntity machine) {
+    static int drain(AeOutputCapable machine) {
         Level level = machine.getLevel();
         if (level == null || level.isClientSide) {
             return 0;
         }
-        boolean hasOutput = false;
-        for (CrystalSlot slot : machine.getOutputSlots()) {
-            if (slot.getStoredCount() > 0) {
-                hasOutput = true;
-                break;
-            }
-        }
-        if (!hasOutput) {
+        mekanism.common.inventory.slot.BasicInventorySlot output = machine.getOutputSlot();
+        if (output == null || machine.aeStoredCount() <= 0) {
             // Idle machine: do not even walk the six neighbours, this runs every tick.
             return 0;
         }
@@ -84,67 +79,59 @@ final class Ae2Output {
         if (storage == null) {
             return 0;
         }
-        int moved = 0;
-        for (CrystalSlot slot : machine.getOutputSlots()) {
-            int stored = slot.getStoredCount();
-            if (stored <= 0) {
-                continue;
-            }
-            ItemStack stack = slot.getStack();
-            if (stack.isEmpty()) {
-                continue;
-            }
-            AEItemKey key = AEItemKey.of(stack);
-            if (key == null) {
-                continue;
-            }
-            long accepted = storage.insert(key, stored, Actionable.MODULATE, SOURCE);
-            if (accepted <= 0L) {
-                continue;
-            }
-            moved += slot.shrinkStored((int) Math.min(accepted, Integer.MAX_VALUE));
+        ItemStack stack = output.getStack();
+        if (stack.isEmpty()) {
+            return 0;
         }
-        return moved;
+        AEItemKey key = AEItemKey.of(stack);
+        if (key == null) {
+            return 0;
+        }
+        int stored = machine.aeStoredCount();
+        long accepted = storage.insert(key, stored, Actionable.MODULATE, SOURCE);
+        if (accepted <= 0L) {
+            return 0;
+        }
+        return machine.aeShrinkStored((int) Math.min(accepted, Integer.MAX_VALUE));
     }
 
-    /** The booted grid of the machine's neighbourhood, or {@code null}. */
     /** Total stored amount of {@code item} in the reachable network. */
-    static long storedAmount(CrystalMultiplierBlockEntity machine, net.minecraft.world.item.ItemStack item) {
+    static long storedAmount(AeOutputCapable machine, ItemStack item) {
         Level level = machine.getLevel();
         if (level == null || level.isClientSide || item.isEmpty()) {
             return 0L;
         }
-        appeng.api.networking.IGrid grid = network(machine);
+        IGrid grid = network(machine);
         if (grid == null) {
             return 0L;
         }
-        appeng.api.stacks.AEItemKey key = appeng.api.stacks.AEItemKey.of(item);
+        AEItemKey key = AEItemKey.of(item);
         if (key == null) {
             return 0L;
         }
-        appeng.api.networking.storage.IStorageService storage =
-                grid.getService(appeng.api.networking.storage.IStorageService.class);
+        IStorageService storage = grid.getService(IStorageService.class);
         if (storage == null) {
             return 0L;
         }
         return storage.getInventory().getAvailableStacks().get(key);
     }
 
-    static appeng.api.networking.IGrid network(CrystalMultiplierBlockEntity machine) {
+    /** The booted grid of the machine's neighbourhood, or {@code null}. */
+    static IGrid network(AeOutputCapable machine) {
         Level level = machine.getLevel();
         if (level == null || level.isClientSide) {
             return null;
         }
         Direction hint = machine.getAeSideHint();
         if (hint != null) {
-            appeng.api.networking.IGrid grid = gridAt(level, machine.getBlockPos(), hint);
+            IGrid grid = gridAt(level, machine.getBlockPos(), hint);
             if (grid != null) {
                 return grid;
             }
             machine.setAeSideHint(null);
         }
         for (Direction side : Direction.values()) {
-            appeng.api.networking.IGrid grid = gridAt(level, machine.getBlockPos(), side);
+            IGrid grid = gridAt(level, machine.getBlockPos(), side);
             if (grid != null) {
                 machine.setAeSideHint(side);
                 return grid;
@@ -154,7 +141,7 @@ final class Ae2Output {
     }
 
     /** First neighbour that exposes a booted grid node with network storage, or {@code null}. */
-    private static MEStorage findStorage(Level level, BlockPos origin, CrystalMultiplierBlockEntity machine) {
+    private static MEStorage findStorage(Level level, BlockPos origin, AeOutputCapable machine) {
         // The side that worked last time is tried first: the six way scan is the hot path here and a
         // quick look at one neighbour is enough as long as the cable stays where it is. A stale hint
         // is dropped immediately; the MEStorage itself is never cached (it would void items).

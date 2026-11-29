@@ -6,7 +6,11 @@ import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlock;
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
 import cn.furina.crystalmultiplier.content.CrystalTier;
+import cn.furina.crystalmultiplier.content.ProcessingMachineBlock;
+import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
+import cn.furina.crystalmultiplier.content.ProcessingRecipe;
 import cn.furina.crystalmultiplier.menu.CrystalMultiplierMenu;
+import cn.furina.crystalmultiplier.menu.ProcessingMachineMenu;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.Upgrade;
@@ -72,6 +76,18 @@ public class CrystalMultiplierMod {
     /** Has to stay non final: the menu factory needs the registry object that is created with it. */
     public static ContainerTypeRegistryObject<CrystalMultiplierMenu> MULTIPLIER_CONTAINER;
 
+    // ===== Generic processing machine (crystal_multiplier:processing) =====
+    /** Transfer rate of the processing machine (FE/t). */
+    private static final long PROCESSING_TRANSFER = 20_000L;
+    /** Energy buffer of the processing machine (FE). */
+    private static final long PROCESSING_CAPACITY = 20_000L;
+
+    /** Registered in the static block below: the block type has to exist before the block. */
+    public static BlockRegistryObject<ProcessingMachineBlock, BlockItem> PROCESSING_BLOCK;
+    public static TileEntityTypeRegistryObject<ProcessingMachineBlockEntity> PROCESSING_TILE;
+    /** Has to stay non final: the menu factory needs the registry object that is created with it. */
+    public static ContainerTypeRegistryObject<ProcessingMachineMenu> PROCESSING_CONTAINER;
+
     public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
             DeferredRegister.create(Registries.RECIPE_TYPE, MODID);
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
@@ -80,6 +96,7 @@ public class CrystalMultiplierMod {
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     public static final DeferredHolder<RecipeSerializer<?>, ?> MULTIPLICATION_SERIALIZER;
+    public static final DeferredHolder<RecipeSerializer<?>, ?> PROCESSING_SERIALIZER;
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB;
 
     static {
@@ -135,13 +152,47 @@ public class CrystalMultiplierMod {
         MULTIPLIER_CONTAINER = CONTAINERS.register("crystal_multiplier", CrystalMultiplierBlockEntity.class,
                 (id, inventory, tile) -> new CrystalMultiplierMenu(id, inventory, tile));
 
+
+
         // Recipes keep a single serializer instance: the 1.21.1 sync path looks the serializer up by
         // identity in BuiltInRegistries.RECIPE_SERIALIZER, so the one the recipes report must be the
         // registered one (the recipe class owns SERIALIZER with a private constructor).
         MULTIPLICATION_SERIALIZER = RECIPE_SERIALIZERS.register("crystal_multiplication",
                 () -> CrystalMultiplicationRecipe.SERIALIZER);
         RECIPE_TYPES.register("crystal_multiplication", () -> CrystalMultiplicationRecipe.TYPE);
+        PROCESSING_SERIALIZER = RECIPE_SERIALIZERS.register("processing",
+                () -> ProcessingRecipe.SERIALIZER);
+        RECIPE_TYPES.register("processing", () -> ProcessingRecipe.TYPE);
 
+        // ===== Generic processing machine =====
+        // Same order as the crystal multiplier tiers: the block type references the tile register
+        // and the menu, the block takes the type, the tile takes the block. No tier attribute, no
+        // upgradeable attribute; Attributes.COMPARATOR keeps the comparator output working.
+        BlockTypeTile<ProcessingMachineBlockEntity> processingType = BlockTypeTile.BlockTileBuilder
+                .<ProcessingMachineBlockEntity>createBlock(() -> PROCESSING_TILE,
+                        () -> "block.crystal_multiplier.processing_machine")
+                .withGui(() -> PROCESSING_CONTAINER)
+                .with(new Attribute[]{
+                        Attributes.INVENTORY,
+                        Attributes.ACTIVE,
+                        Attributes.REDSTONE,
+                        Attributes.COMPARATOR,
+                        new AttributeStateFacing()
+                })
+                .withEnergyConfig(
+                        () -> PROCESSING_TRANSFER,
+                        () -> PROCESSING_CAPACITY)
+                .withSupportedUpgrades(Upgrade.SPEED, Upgrade.ENERGY)
+                .build();
+        BlockRegistryObject<ProcessingMachineBlock, BlockItem> processingBlock =
+                BLOCKS.register("processing_machine", () -> new ProcessingMachineBlock(processingType));
+        PROCESSING_BLOCK = processingBlock;
+        PROCESSING_TILE = BLOCK_ENTITIES.mekBuilder(processingBlock, ProcessingMachineBlockEntity::new)
+                .serverTicker(TileEntityMekanism::tickServer)
+                .clientTicker(TileEntityMekanism::tickClient)
+                .build();
+        PROCESSING_CONTAINER = CONTAINERS.register("processing_machine", ProcessingMachineBlockEntity.class,
+                (id, inventory, tile) -> new ProcessingMachineMenu(id, inventory, tile));
         TAB = TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.crystal_multiplier"))
                 .icon(() -> new ItemStack(TIER_BLOCKS.get(tiers.length - 1).asItem()))
@@ -150,6 +201,7 @@ public class CrystalMultiplierMod {
                     for (BlockRegistryObject<CrystalMultiplierBlock, BlockItem> block : TIER_BLOCKS) {
                         output.accept(block);
                     }
+                    output.accept(PROCESSING_BLOCK);
                 })
                 .build());
     }

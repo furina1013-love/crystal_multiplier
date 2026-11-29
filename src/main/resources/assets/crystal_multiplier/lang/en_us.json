@@ -3,6 +3,7 @@
   "block.crystal_multiplier.crystal_multiplier_advanced": "Advanced Crystal Multiplier",
   "block.crystal_multiplier.crystal_multiplier_elite": "Elite Crystal Multiplier",
   "block.crystal_multiplier.crystal_multiplier_ultimate": "Ultimate Crystal Multiplier",
+  "block.crystal_multiplier.processing_machine": "Processing Machine",
   "crystal_multiplier.configuration.machine": "Crystal Multiplier (machine)",
   "crystal_multiplier.configuration.machine.baseEnergyMultiplier": "Base energy multiplier",
   "crystal_multiplier.configuration.machine.baseEnergyMultiplier.tooltip": "Global factor on the energy cost of every operation.",

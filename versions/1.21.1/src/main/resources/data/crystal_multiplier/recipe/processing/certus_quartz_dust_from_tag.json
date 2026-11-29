@@ -1,0 +1,12 @@
+{
+  "type": "crystal_multiplier:processing",
+  "input": {
+    "tag": "c:dusts/certus_quartz"
+  },
+  "result": {
+    "id": "ae2:silicon",
+    "count": 1
+  },
+  "energy_per_tick": 40,
+  "ticks": 80
+}

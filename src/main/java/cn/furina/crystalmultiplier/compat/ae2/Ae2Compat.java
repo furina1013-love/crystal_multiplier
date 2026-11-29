@@ -1,6 +1,6 @@
 package cn.furina.crystalmultiplier.compat.ae2;
 
-import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
+import cn.furina.crystalmultiplier.content.AeOutputCapable;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import net.minecraftforge.fml.ModList;
@@ -12,6 +12,9 @@ import net.minecraftforge.fml.ModList;
  * while {@link Ae2Output} - which does name them - is only resolved once AE2 is actually there.
  * The mod already declares AE2 as a required dependency, but keeping the gate means a dev
  * environment or a broken pack cannot crash on a missing class just because a machine ticked.</p>
+ *
+ * <p>Since 1.16.0 the facade talks to {@link AeOutputCapable} instead of the concrete crystal
+ * multiplier tile, so the processing machine shares the exact same code path.</p>
  */
 public final class Ae2Compat {
 
@@ -34,7 +37,7 @@ public final class Ae2Compat {
      * the feature is off or no neighbour hosts a network. Never cached on the machine side.
      */
     @Nullable
-    public static appeng.api.networking.IGrid network(CrystalMultiplierBlockEntity machine) {
+    public static appeng.api.networking.IGrid network(AeOutputCapable machine) {
         if (!isLoaded() || !machine.isAeOutputEnabled()) {
             return null;
         }
@@ -44,7 +47,7 @@ public final class Ae2Compat {
     /**
      * Total stored amount of {@code item} in the reachable network (0 without a network).
      */
-    public static long storedAmount(CrystalMultiplierBlockEntity machine, net.minecraft.world.item.ItemStack item) {
+    public static long storedAmount(AeOutputCapable machine, net.minecraft.world.item.ItemStack item) {
         if (!isLoaded() || !machine.isAeOutputEnabled()) {
             return 0L;
         }
@@ -52,12 +55,12 @@ public final class Ae2Compat {
     }
 
     /**
-     * Hands a finished batch to an adjacent ME network, so the crystals never enter the output slots.
+     * Hands a finished batch to an adjacent ME network, so the items never enter the output slots.
      *
      * @param simulate {@code true} to only ask the network (used by the "can I start a batch" check)
      * @return how many items the network accepted
      */
-    public static int insert(CrystalMultiplierBlockEntity machine, ItemStack stack, int amount, boolean simulate) {
+    public static int insert(AeOutputCapable machine, ItemStack stack, int amount, boolean simulate) {
         if (!isLoaded() || !machine.isAeOutputEnabled()) {
             return 0;
         }
@@ -65,12 +68,12 @@ public final class Ae2Compat {
     }
 
     /**
-     * Moves anything still sitting in the output slots into an adjacent ME network. Only used when
+     * Moves anything still sitting in the output slot into an adjacent ME network. Only used when
      * the machine's own AE output switch is on; leftovers can appear when the network was full.
      *
      * @return how many items left the machine, 0 when AE2 or the feature is disabled
      */
-    public static int drainOutput(CrystalMultiplierBlockEntity machine) {
+    public static int drainOutput(AeOutputCapable machine) {
         if (!isLoaded() || !machine.isAeOutputEnabled()) {
             return 0;
         }

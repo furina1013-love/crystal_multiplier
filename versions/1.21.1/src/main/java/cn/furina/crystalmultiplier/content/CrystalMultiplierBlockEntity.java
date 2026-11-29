@@ -62,7 +62,7 @@ import org.jetbrains.annotations.Nullable;
  * serialisation takes a {@link HolderLookup.Provider}, and the tile is built from a
  * {@link Holder} instead of an {@code IBlockProvider}.</p>
  */
-public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements ISideConfiguration {
+public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements ISideConfiguration, AeOutputCapable {
 
     /** Kept for the menu/screen code: upper bound for a single simulated extraction. */
     public static final int MAX_STACK_COUNT = CrystalSlot.MAX_VISIBLE;
@@ -103,6 +103,7 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     private Direction aeSideHint;
 
     /** Whether finished batches go into an adjacent ME network instead of the output slots. */
+    @Override
     public boolean isAeOutputEnabled() {
         return this.aeOutput;
     }
@@ -154,12 +155,14 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     }
 
     /** Side of the machine that last had a working ME network, or {@code null} when unknown. */
+    @Override
     @Nullable
     public Direction getAeSideHint() {
         return this.aeSideHint;
     }
 
     /** Remembers (or clears) the side hint; see {@code Ae2Output}. */
+    @Override
     public void setAeSideHint(@Nullable Direction side) {
         this.aeSideHint = side;
     }
@@ -516,6 +519,43 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
      * through the container, saved with the tile), the watched item is always the recipe output.
      * No reachable network means nothing to measure: the gate lets everything through.
      */
+    /** Interface surface for the AE2 output facade: the seed slot doubles as the input. */
+    @Override
+    public mekanism.common.inventory.slot.BasicInventorySlot getInputSlot() {
+        return this.seedSlot;
+    }
+
+    /** Interface surface for the AE2 output facade: the first output slot. */
+    @Override
+    public mekanism.common.inventory.slot.BasicInventorySlot getOutputSlot() {
+        return this.outputSlots.isEmpty() ? this.seedSlot : this.outputSlots.get(0);
+    }
+
+    @Override
+    public int aeStoredCount() {
+        int total = 0;
+        for (CrystalSlot slot : this.outputSlots) {
+            total += slot.getStoredCount();
+        }
+        return total;
+    }
+
+    @Override
+    public int aeShrinkStored(int amount) {
+        int remaining = amount;
+        for (CrystalSlot slot : this.outputSlots) {
+            if (remaining <= 0) {
+                break;
+            }
+            int stored = slot.getStoredCount();
+            if (stored <= 0) {
+                continue;
+            }
+            remaining -= slot.shrinkStored(Math.min(stored, remaining));
+        }
+        return amount - remaining;
+    }
+
     private boolean stockGateAllows(ItemStack result) {
         if (!this.stockStopEnabled && !this.stockStartEnabled) {
             return true;

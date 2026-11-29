@@ -77,5 +77,6 @@
   "crystal_multiplier.configuration.machine.stockStartThreshold": "Start threshold",
   "crystal_multiplier.configuration.machine.stockStartThreshold.tooltip": "Stock count at or below which crafting resumes.",
   "crystal_multiplier.gui.stock_toggle.on": "ON (this machine stops/starts at its thresholds)",
-  "crystal_multiplier.gui.stock_toggle.off": "OFF (this machine ignores stock control)"
+  "crystal_multiplier.gui.stock_toggle.off": "OFF (this machine ignores stock control)",
+  "block.crystal_multiplier.processing_machine": "Processing Machine"
 }

@@ -1,0 +1,12 @@
+{
+  "type": "crystal_multiplier:processing",
+  "input": {
+    "tag": "forge:dusts/certus_quartz"
+  },
+  "result": {
+    "item": "ae2:silicon",
+    "count": 1
+  },
+  "energy_per_tick": 40,
+  "ticks": 80
+}

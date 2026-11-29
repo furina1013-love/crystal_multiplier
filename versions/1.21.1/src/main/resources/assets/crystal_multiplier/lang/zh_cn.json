@@ -77,5 +77,6 @@
   "crystal_multiplier.configuration.machine.stockStartThreshold": "开工库存阈值",
   "crystal_multiplier.configuration.machine.stockStartThreshold.tooltip": "库存低于等于该数量时恢复生产。",
   "crystal_multiplier.gui.stock_toggle.on": "开（该机器：按上面设置的阈值启停）",
-  "crystal_multiplier.gui.stock_toggle.off": "关（该机器：不参与按库存启停）"
+  "crystal_multiplier.gui.stock_toggle.off": "关（该机器：不参与按库存启停）",
+  "block.crystal_multiplier.processing_machine": "处理机"
 }

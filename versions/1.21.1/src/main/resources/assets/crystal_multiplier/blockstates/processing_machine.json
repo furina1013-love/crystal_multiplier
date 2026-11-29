@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "active=false,facing=north": {
+      "model": "minecraft:block/blast_furnace",
+      "y": 0
+    },
+    "active=false,facing=east": {
+      "model": "minecraft:block/blast_furnace",
+      "y": 90
+    },
+    "active=false,facing=south": {
+      "model": "minecraft:block/blast_furnace",
+      "y": 180
+    },
+    "active=false,facing=west": {
+      "model": "minecraft:block/blast_furnace",
+      "y": 270
+    },
+    "active=true,facing=north": {
+      "model": "minecraft:block/blast_furnace_on",
+      "y": 0
+    },
+    "active=true,facing=east": {
+      "model": "minecraft:block/blast_furnace_on",
+      "y": 90
+    },
+    "active=true,facing=south": {
+      "model": "minecraft:block/blast_furnace_on",
+      "y": 180
+    },
+    "active=true,facing=west": {
+      "model": "minecraft:block/blast_furnace_on",
+      "y": 270
+    }
+  }
+}
