@@ -3,6 +3,15 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 1.10.7 — 2026-11-29
+
+**修复 1.21.1 启动时的崩溃**：1.21.1 里 `ModelResourceLocation` 改成了 record，**不再继承**
+`ResourceLocation`；1.10.6 把烘焙表强转成 `Map<ResourceLocation, BakedModel>` 后取键，触发
+`ClassCastException: ModelResourceLocation cannot be cast to ResourceLocation`，模型烘焙事件直接抛异常。
+
+现在不再做跨类型强转：按键对象本身取 id —— 1.20.1 走 `ResourceLocation`，1.21.1 走
+`ModelResourceLocation.id()`，取不到再退回解析 `命名空间:路径#variant`。1.20.1 不受这个崩溃影响。
+
 ## 1.10.6 — 2026-11-29
 
 **真正修复侧面随机贴图**：1.19 之后烘焙模型表是以 `ModelResourceLocation`（模型路径 + variant 字符串）

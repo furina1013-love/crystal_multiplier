@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -84,18 +85,18 @@ public final class RandomSideTextures {
     }
 
     @SubscribeEvent
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        // The map is keyed by ModelResourceLocation (a ResourceLocation subclass that also compares
-        // the variant), so a plain get("crystal_multiplier:block/x") never matches. Iterate instead.
-        Map<ResourceLocation, BakedModel> models =
-                (Map<ResourceLocation, BakedModel>) (Map<?, ?>) event.getModels();
-        List<ResourceLocation> targets = new ArrayList<>();
-        for (ResourceLocation key : models.keySet()) {
-            if (!MOD_ID.equals(key.getNamespace())) {
+        // 1.21.1 keys are ModelResourceLocation records (id + variant), NOT ResourceLocation
+        // subclasses, so neither a plain get(...) nor a cast to ResourceLocation can work here.
+        Map<Object, BakedModel> models = (Map<Object, BakedModel>) (Map) event.getModels();
+        List<Object> targets = new ArrayList<>();
+        for (Object key : models.keySet()) {
+            ResourceLocation id = modelPath(key);
+            if (id == null || !MOD_ID.equals(id.getNamespace())) {
                 continue;
             }
-            String path = key.getPath();
+            String path = id.getPath();
             if (!path.startsWith("block/")) {
                 continue;
             }
@@ -108,13 +109,19 @@ public final class RandomSideTextures {
                     MOD_ID + ":block/...");
             return;
         }
-        for (ResourceLocation key : targets) {
+        for (Object key : targets) {
             BakedModel original = models.get(key);
             if (original != null) {
                 models.put(key, new SidedModel(original));
             }
         }
         LOGGER.info("crystal_multiplier: wrapped {} machine model(s) for the random side textures", targets.size());
+    }
+
+    /** Reads the model path out of a baked model key (1.21.1: the key is a ModelResourceLocation record). */
+    @Nullable
+    private static ResourceLocation modelPath(Object key) {
+        return key instanceof ModelResourceLocation model ? model.id() : null;
     }
 
     private static boolean isTierModel(String name) {

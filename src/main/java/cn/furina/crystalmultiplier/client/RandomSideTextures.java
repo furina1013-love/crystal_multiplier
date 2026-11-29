@@ -84,18 +84,20 @@ public final class RandomSideTextures {
     }
 
     @SubscribeEvent
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        // The map is keyed by ModelResourceLocation (a ResourceLocation subclass that also compares
-        // the variant), so a plain get("crystal_multiplier:block/x") never matches. Iterate instead.
-        Map<ResourceLocation, BakedModel> models =
-                (Map<ResourceLocation, BakedModel>) (Map<?, ?>) event.getModels();
-        List<ResourceLocation> targets = new ArrayList<>();
-        for (ResourceLocation key : models.keySet()) {
-            if (!MOD_ID.equals(key.getNamespace())) {
+        // The baked map is keyed by ModelResourceLocation, not by a plain ResourceLocation, so a
+        // direct get("crystal_multiplier:block/x") never matches. On 1.20.1 that class still extends
+        // ResourceLocation, so keys can be read as one - but they must not be *cast* through the map
+        // type, that inserts a checkcast the other loader does not satisfy (1.21.1 keys are records).
+        Map<Object, BakedModel> models = (Map<Object, BakedModel>) (Map) event.getModels();
+        List<Object> targets = new ArrayList<>();
+        for (Object key : models.keySet()) {
+            ResourceLocation id = modelPath(key);
+            if (id == null || !MOD_ID.equals(id.getNamespace())) {
                 continue;
             }
-            String path = key.getPath();
+            String path = id.getPath();
             if (!path.startsWith("block/")) {
                 continue;
             }
@@ -108,13 +110,25 @@ public final class RandomSideTextures {
                     MOD_ID + ":block/...");
             return;
         }
-        for (ResourceLocation key : targets) {
+        for (Object key : targets) {
             BakedModel original = models.get(key);
             if (original != null) {
                 models.put(key, new SidedModel(original));
             }
         }
         LOGGER.info("crystal_multiplier: wrapped {} machine model(s) for the random side textures", targets.size());
+    }
+
+    /** Reads the model path out of a baked model key (1.20.1: the key is already a ResourceLocation). */
+    @Nullable
+    private static ResourceLocation modelPath(Object key) {
+        if (key instanceof ResourceLocation location) {
+            return location;
+        }
+        // Defensive fallback for a key type that is not a ResourceLocation: parse "ns:path#variant".
+        String text = String.valueOf(key);
+        int hash = text.indexOf('#');
+        return ResourceLocation.tryParse(hash < 0 ? text : text.substring(0, hash));
     }
 
     private static boolean isTierModel(String name) {
