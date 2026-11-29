@@ -1,0 +1,1 @@
+cn.furina.crystalmultiplier.compat.kubejs.CrystalMultiplierKubeJSPlugin

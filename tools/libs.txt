@@ -9,3 +9,4 @@
 1.20.1|Jade-1.20.1-Forge-11.13.3.jar|https://cdn.modrinth.com/data/nvQzSEkH/versions/xJQHCmWJ/Jade-1.20.1-Forge-11.13.3.jar
 1.20.1|appliedenergistics2-forge-15.4.12.jar|https://cdn.modrinth.com/data/XxWD5pD3/versions/QRpVsqDI/appliedenergistics2-forge-15.4.12.jar
 1.20.1|kubejs-forge-2001.6.5-build.26.jar|https://cdn.modrinth.com/data/umyGl7zF/versions/hVR2xUSr/kubejs-forge-2001.6.5-build.26.jar
+1.21.1|kubejs-neoforge-2101.7.2-build.381.jar|https://cdn.modrinth.com/data/umyGl7zF/versions/GDXCpKlp/kubejs-neoforge-2101.7.2-build.381.jar

@@ -3,6 +3,15 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 1.11.0 — 2026-11-29
+
+**性能**：侧面贴图 quad 缓存——不再每帧重建面数据，摆一墙机器时渲染开销大幅下降；AE 直连加「上次成功面」提示，线缆位置没变时每 tick 只查一个邻居（`MEStorage` 依然不缓存，断网绝不吞物品）。
+
+**黑名单**：`autoRecipeBlacklist` 支持三种写法：精确 `modid:item`、通配 `modid:*`、标签 `#namespace:path`；注册表扫描与外部镜像配方共用同一判定。
+
+**KubeJS 集成**：装了 KubeJS 后可以直接写
+`event.recipes.crystal_multiplier.crystal_multiplication(输出, 种子, 能耗, 时间)`，两版（Forge / NeoForge）各自适配了 KubeJS 2001 与 2101 的 API；不装 KubeJS 完全不受影响。
+
 ## 1.10.7 — 2026-11-29
 
 **修复 1.21.1 启动时的崩溃**：1.21.1 里 `ModelResourceLocation` 改成了 record，**不再继承**
