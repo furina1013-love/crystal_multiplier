@@ -47,10 +47,8 @@ public final class CrystalMultiplierConfig {
     public static final ModConfigSpec.IntValue COMPAT_TICKS_PER_CYCLE;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> AUTO_RECIPE_BLACKLIST;
     public static final ModConfigSpec.BooleanValue STOCK_STOP_ENABLED;
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> STOCK_STOP_ITEMS;
     public static final ModConfigSpec.IntValue STOCK_STOP_THRESHOLD;
     public static final ModConfigSpec.BooleanValue STOCK_START_ENABLED;
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> STOCK_START_ITEMS;
     public static final ModConfigSpec.IntValue STOCK_START_THRESHOLD;
     /** Master switch for the whole auto generation (the hand written json recipes stay either way). */
     public static final ModConfigSpec.BooleanValue DISABLE_AUTO_RECIPES;
@@ -223,12 +221,6 @@ public final class CrystalMultiplierConfig {
                 .translation(LANG_PREFIX + ".stockStopEnabled")
                 .define("stockStopEnabled", false);
 
-        STOCK_STOP_ITEMS = builder
-                .comment("Output items to watch, one modid:item per line. Empty = watch the recipe output of",
-                        "each machine (recommended).")
-                .translation(LANG_PREFIX + ".stockStopItems")
-                .defineListAllowEmpty(List.of("stockStopItems"), () -> List.of(), o -> o instanceof String);
-
         STOCK_STOP_THRESHOLD = builder
                 .comment("Stock count at or above which crafting pauses (per watched item).")
                 .translation(LANG_PREFIX + ".stockStopThreshold")
@@ -240,11 +232,6 @@ public final class CrystalMultiplierConfig {
                         "gives a hysteresis window, so the machine does not flip every time one item is added.")
                 .translation(LANG_PREFIX + ".stockStartEnabled")
                 .define("stockStartEnabled", false);
-
-        STOCK_START_ITEMS = builder
-                .comment("Output items to watch for the start condition. Empty = watch the recipe output.")
-                .translation(LANG_PREFIX + ".stockStartItems")
-                .defineListAllowEmpty(List.of("stockStartItems"), () -> List.of(), o -> o instanceof String);
 
         STOCK_START_THRESHOLD = builder
                 .comment("Stock count at or below which crafting resumes.")
@@ -345,29 +332,21 @@ public final class CrystalMultiplierConfig {
         return strings(AUTO_RECIPE_BLACKLIST);
     }
 
-    public static boolean stockStopEnabled() {
+    public static boolean stockStopEnabledDefault() {
         return boolOr(STOCK_STOP_ENABLED, false);
     }
 
     /** Items watched by the stop condition (never null). */
-    public static List<String> stockStopItems() {
-        return strings(STOCK_STOP_ITEMS);
-    }
-
-    public static int stockStopThreshold() {
+    public static int stockStopThresholdDefault() {
         return intOr(STOCK_STOP_THRESHOLD, 1000);
     }
 
-    public static boolean stockStartEnabled() {
+    public static boolean stockStartEnabledDefault() {
         return boolOr(STOCK_START_ENABLED, false);
     }
 
     /** Items watched by the start condition (never null). */
-    public static List<String> stockStartItems() {
-        return strings(STOCK_START_ITEMS);
-    }
-
-    public static int stockStartThreshold() {
+    public static int stockStartThresholdDefault() {
         return intOr(STOCK_START_THRESHOLD, 500);
     }
 
