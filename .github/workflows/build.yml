@@ -59,6 +59,10 @@ jobs:
         if: matrix.set == '1.20.1'
         run: python3 tools/test_faces.py
 
+      - name: 处理机配方测试
+        if: matrix.set == '1.20.1'
+        run: python3 tools/test_processing_recipes.py
+
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
