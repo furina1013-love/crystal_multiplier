@@ -4,6 +4,8 @@ import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
 import cn.furina.crystalmultiplier.content.ProcessingSlot;
 import java.util.List;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;

@@ -34,7 +34,7 @@ public class ProcessingSlot extends BasicInventorySlot {
     private ProcessingSlot(IntSupplier capacity, boolean output, @Nullable IContentsListener listener, int x, int y) {
         super(MAX_VISIBLE,
                 output ? BasicInventorySlot.alwaysTrueBi : BasicInventorySlot.notExternal,
-                output ? BasicInventorySlot.alwaysFalseBi : BasicInventorySlot.alwaysTrueBi,
+                output ? (stack, type) -> false : BasicInventorySlot.alwaysTrueBi,
                 BasicInventorySlot.alwaysTrue,
                 listener, x, y);
         this.capacity = capacity;
