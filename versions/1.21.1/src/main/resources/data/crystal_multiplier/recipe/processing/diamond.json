@@ -1,7 +1,7 @@
 {
   "type": "crystal_multiplier:processing",
   "input": {
-    "tag": "c:gems/diamond"
+    "item": "minecraft:diamond"
   },
   "result": {
     "item": "ae2:printed_engineering_processor",

@@ -1,7 +1,7 @@
 {
   "type": "crystal_multiplier:processing",
   "input": {
-    "tag": "c:dusts/certus_quartz"
+    "item": "ae2:certus_quartz_dust"
   },
   "result": {
     "item": "ae2:printed_silicon",

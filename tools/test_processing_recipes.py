@@ -22,7 +22,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXPECTED = {
     "certus_quartz_crystal.json": "ae2:printed_calculation_processor",
-    "certus_quartz_dust_from_tag.json": "ae2:printed_silicon",
+    "certus_quartz_dust.json": "ae2:printed_silicon",
     "diamond.json": "ae2:printed_engineering_processor",
     "gold_ingot.json": "ae2:printed_logic_processor",
 }

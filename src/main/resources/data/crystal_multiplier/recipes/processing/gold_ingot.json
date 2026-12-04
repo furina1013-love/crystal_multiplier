@@ -1,7 +1,7 @@
 {
   "type": "crystal_multiplier:processing",
   "input": {
-    "tag": "forge:ingots/gold"
+    "item": "minecraft:gold_ingot"
   },
   "result": {
     "item": "ae2:printed_logic_processor",
