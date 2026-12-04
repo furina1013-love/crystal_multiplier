@@ -10,11 +10,15 @@ import com.mojang.serialization.JsonOps;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -76,6 +80,7 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
         List<String> blacklist = CrystalMultiplierConfig.autoRecipeBlacklist();
         int added = 0;
         List<String> mirrored = new ArrayList<>();
+        Map<ResourceLocation, String> rawInputs = new LinkedHashMap<>();
         for (Map.Entry<ResourceLocation, JsonObject> entry : readInscriberRecipes(resourceManager).entrySet()) {
             ResourceLocation sourceId = entry.getKey();
             JsonObject source = entry.getValue();
@@ -96,12 +101,12 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
             }
             Ingredient input;
             try {
-                input = Ingredient.CODEC.parse(JsonOps.INSTANCE, middle).getOrThrow();
+                input = parseIngredient(middle);
             } catch (RuntimeException exception) {
                 LOGGER.debug("crystal_multiplier: skipping inscriber recipe {} with invalid middle ingredient", sourceId, exception);
                 continue;
             }
-            if (input.getItems().length == 0 || !coveredOutputs.add(result.getItem())) {
+            if (input == null || !coveredOutputs.add(result.getItem())) {
                 continue;
             }
 
@@ -114,6 +119,8 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
             all.add(new RecipeHolder<>(recipeId, new ProcessingRecipe(input, result,
                     DEFAULT_ENERGY_PER_TICK, DEFAULT_TICKS)));
             CrystalMultiplierDebug.adaptedItem(sourceId.toString(), result);
+            CrystalMultiplierDebug.line("    input json: " + middle);
+            rawInputs.put(recipeId, middle.toString());
             mirrored.add(resultId.toString());
             added++;
         }
@@ -125,9 +132,11 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
         CrystalMultiplierDebug.section("all processing recipes after reload");
         for (RecipeHolder<?> holder : all) {
             if (holder.value() instanceof ProcessingRecipe processing) {
+                String input = rawInputs.getOrDefault(holder.id(),
+                        java.util.Arrays.toString(processing.getInput().getItems()));
                 CrystalMultiplierDebug.line("- " + holder.id() + " -> "
                         + processing.getResultItem().getItem() + " x" + processing.getResultItem().getCount()
-                        + "  input=" + java.util.Arrays.toString(processing.getInput().getItems()));
+                        + "  input=" + input);
             }
         }
         CrystalMultiplierDebug.flush();
@@ -173,6 +182,39 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
             topId = string(top, "id");
         }
         return topId != null && topId.equals(resultId.toString());
+    }
+
+    /**
+     * Builds the ingredient without resolving it against the current tag state.
+     *
+     * <p>Resolving a tag based ingredient during the reload listener returns an empty ingredient
+     * (barrier) because item tags are not bound yet at that point. Constructing a tag backed
+     * {@link Ingredient} instead keeps it lazy: it resolves when the machine actually matches an
+     * input, which is after tags are loaded.</p>
+     */
+    @Nullable
+    private static Ingredient parseIngredient(JsonObject json) {
+        if (json.has("tag") && json.get("tag").isJsonPrimitive()) {
+            ResourceLocation tagId = ResourceLocation.tryParse(json.get("tag").getAsString());
+            if (tagId != null) {
+                return Ingredient.of(TagKey.create(Registries.ITEM, tagId));
+            }
+            return null;
+        }
+        if (json.has("item") && json.get("item").isJsonPrimitive()) {
+            ResourceLocation itemId = ResourceLocation.tryParse(json.get("item").getAsString());
+            if (itemId == null) {
+                return null;
+            }
+            Item item = BuiltInRegistries.ITEM.getOptional(itemId).orElse(null);
+            return item == null || item == Items.AIR ? null : Ingredient.of(item);
+        }
+        try {
+            Ingredient fallback = Ingredient.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+            return fallback.getItems().length == 0 ? null : fallback;
+        } catch (RuntimeException exception) {
+            return null;
+        }
     }
 
     private static ItemStack resultStack(JsonObject source) {

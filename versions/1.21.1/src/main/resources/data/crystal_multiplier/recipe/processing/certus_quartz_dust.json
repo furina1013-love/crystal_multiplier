@@ -4,7 +4,7 @@
     "item": "ae2:certus_quartz_dust"
   },
   "result": {
-    "item": "ae2:printed_silicon",
+    "id": "ae2:printed_silicon",
     "count": 1
   },
   "energy_per_tick": 60,

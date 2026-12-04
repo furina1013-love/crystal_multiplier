@@ -40,7 +40,8 @@ def static_checks():
             with open(os.path.join(folder, name), encoding="utf-8") as handle:
                 data = json.load(handle)
             assert data["type"] == "crystal_multiplier:processing", (folder, name)
-            assert data["result"]["item"] == result, (folder, name, data["result"])
+            actual = data["result"].get("item") or data["result"].get("id")
+            assert actual == result, (folder, name, data["result"])
         print("PASS static recipes:", folder)
 
 

@@ -4,7 +4,7 @@
     "item": "minecraft:diamond"
   },
   "result": {
-    "item": "ae2:printed_engineering_processor",
+    "id": "ae2:printed_engineering_processor",
     "count": 1
   },
   "energy_per_tick": 40,
