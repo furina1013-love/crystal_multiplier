@@ -58,7 +58,7 @@ public final class CrystalMultiplierDebug {
         started = true;
         BUFFER.add("# crystal_multiplier debug dump");
         BUFFER.add("# trigger: " + trigger);
-        BUFFER.add("# mod version: " + CrystalMultiplierMod.MODID);
+        BUFFER.add("# mod: " + CrystalMultiplierMod.MODID);
         BUFFER.add("");
     }
 
