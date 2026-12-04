@@ -78,5 +78,8 @@
   "crystal_multiplier.configuration.machine.stockStartThreshold": "开工库存阈值",
   "crystal_multiplier.configuration.machine.stockStartThreshold.tooltip": "库存低于等于该数量时恢复生产。",
   "crystal_multiplier.gui.stock_toggle.on": "开（该机器：按上面设置的阈值启停）",
-  "crystal_multiplier.gui.stock_toggle.off": "关（该机器：不参与按库存启停）"
+  "crystal_multiplier.gui.stock_toggle.off": "关（该机器：不参与按库存启停）",
+  "jei.crystal_multiplier.processing": "处理机",
+  "crystal_multiplier.configuration.machine.debugMode": "调试模式",
+  "crystal_multiplier.configuration.machine.debugMode.tooltip": "开启后每次数据包重载（以及客户端模型烘焙）都会把动态贴图状态、适配到的配方来源、每个适配产物的完整标签写进 config/crystal_multiplier-debug.txt，方便排查。默认关闭。"
 }

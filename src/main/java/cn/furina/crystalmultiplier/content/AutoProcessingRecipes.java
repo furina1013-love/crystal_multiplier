@@ -60,7 +60,13 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
             return;
         }
 
+        CrystalMultiplierDebug.reset("server data pack reload / processing recipes");
+        CrystalMultiplierDebug.section("adapted processing recipes");
+
         Collection<Recipe<?>> existing = this.recipeManager.getRecipes();
+        CrystalMultiplierDebug.reset("server data pack reload / processing recipes");
+        CrystalMultiplierDebug.section("adapted processing recipes");
+
         List<Recipe<?>> all = new ArrayList<>(existing.size() + 16);
         all.addAll(existing);
 
@@ -110,6 +116,7 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
                 continue;
             }
             all.add(new ProcessingRecipe(recipeId, input, result, DEFAULT_ENERGY_PER_TICK, DEFAULT_TICKS));
+            CrystalMultiplierDebug.adaptedItem(sourceId.toString(), result);
             mirrored.add(resultId.toString());
             added++;
         }
@@ -118,6 +125,15 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
             this.recipeManager.replaceRecipes(all);
             LOGGER.info("crystal_multiplier: mirrored {} template-free inscriber recipe(s): {}", added, mirrored);
         }
+        CrystalMultiplierDebug.section("all processing recipes after reload");
+        for (Recipe<?> recipe : all) {
+            if (recipe instanceof ProcessingRecipe processing) {
+                CrystalMultiplierDebug.line("- " + processing.getId() + " -> "
+                        + processing.getResultItem().getItem() + " x" + processing.getResultItem().getCount()
+                        + "  input=" + java.util.Arrays.toString(processing.getInput().getItems()));
+            }
+        }
+        CrystalMultiplierDebug.flush();
     }
 
     @Override

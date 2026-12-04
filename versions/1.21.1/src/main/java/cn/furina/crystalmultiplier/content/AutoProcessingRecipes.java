@@ -60,6 +60,9 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
         }
 
         List<RecipeHolder<?>> existing = new ArrayList<>(this.recipeManager.getRecipes());
+        CrystalMultiplierDebug.reset("server data pack reload / processing recipes");
+        CrystalMultiplierDebug.section("adapted processing recipes");
+
         List<RecipeHolder<?>> all = new ArrayList<>(existing.size() + 16);
         all.addAll(existing);
 
@@ -110,6 +113,7 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
             }
             all.add(new RecipeHolder<>(recipeId, new ProcessingRecipe(input, result,
                     DEFAULT_ENERGY_PER_TICK, DEFAULT_TICKS)));
+            CrystalMultiplierDebug.adaptedItem(sourceId.toString(), result);
             mirrored.add(resultId.toString());
             added++;
         }
@@ -118,6 +122,15 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
             this.recipeManager.replaceRecipes(all);
             LOGGER.info("crystal_multiplier: mirrored {} template-free inscriber recipe(s): {}", added, mirrored);
         }
+        CrystalMultiplierDebug.section("all processing recipes after reload");
+        for (RecipeHolder<?> holder : all) {
+            if (holder.value() instanceof ProcessingRecipe processing) {
+                CrystalMultiplierDebug.line("- " + holder.id() + " -> "
+                        + processing.getResultItem().getItem() + " x" + processing.getResultItem().getCount()
+                        + "  input=" + java.util.Arrays.toString(processing.getInput().getItems()));
+            }
+        }
+        CrystalMultiplierDebug.flush();
     }
 
     /** Reads both Forge's {@code recipes/} and NeoForge's singular {@code recipe/} resource folders. */

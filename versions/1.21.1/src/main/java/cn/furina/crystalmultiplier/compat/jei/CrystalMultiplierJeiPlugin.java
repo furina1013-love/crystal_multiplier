@@ -3,6 +3,7 @@ package cn.furina.crystalmultiplier.compat.jei;
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.client.CrystalMultiplierScreen;
 import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
+import cn.furina.crystalmultiplier.content.ProcessingRecipe;
 import java.util.ArrayList;
 import java.util.List;
 import mezz.jei.api.IModPlugin;
@@ -59,6 +60,15 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
         return stacks.isEmpty() ? ItemStack.EMPTY : stacks.get(0);
     }
 
+    /** The processing machine item, resolved by registry name like the tiers above. */
+    private static ItemStack anyProcessingMachine() {
+        return BuiltInRegistries.ITEM
+                .getOptional(ResourceLocation.fromNamespaceAndPath(CrystalMultiplierMod.MODID, "processing_machine"))
+                .filter(item -> item != Items.AIR)
+                .map(ItemStack::new)
+                .orElse(ItemStack.EMPTY);
+    }
+
     @Override
     public ResourceLocation getPluginUid() {
         return PLUGIN_UID;
@@ -68,6 +78,8 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
     public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new CrystalMultiplicationRecipeCategory(
                 registration.getJeiHelpers().getGuiHelper(), anyMachine()));
+        registration.addRecipeCategories(new ProcessingRecipeCategory(
+                registration.getJeiHelpers().getGuiHelper(), anyProcessingMachine()));
     }
 
     @Override
@@ -80,12 +92,25 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
                     .forEach(holder -> recipes.add(holder.value()));
         }
         registration.addRecipes(CrystalMultiplicationRecipeCategory.RECIPE_TYPE, recipes);
+
+        List<ProcessingRecipe> processing = new ArrayList<>();
+        if (Minecraft.getInstance().level != null) {
+            // 1.21.1 hands out RecipeHolders; the category works on the values.
+            Minecraft.getInstance().level.getRecipeManager()
+                    .getAllRecipesFor(ProcessingRecipe.TYPE)
+                    .forEach(holder -> processing.add(holder.value()));
+        }
+        registration.addRecipes(ProcessingRecipeCategory.RECIPE_TYPE, processing);
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         for (ItemStack stack : machineStacks()) {
             registration.addRecipeCatalyst(stack, CrystalMultiplicationRecipeCategory.RECIPE_TYPE);
+        }
+        ItemStack processing = anyProcessingMachine();
+        if (!processing.isEmpty()) {
+            registration.addRecipeCatalyst(processing, ProcessingRecipeCategory.RECIPE_TYPE);
         }
     }
 

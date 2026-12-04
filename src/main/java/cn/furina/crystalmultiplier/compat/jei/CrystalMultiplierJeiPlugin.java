@@ -3,6 +3,7 @@ package cn.furina.crystalmultiplier.compat.jei;
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.client.CrystalMultiplierScreen;
 import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
+import cn.furina.crystalmultiplier.content.ProcessingRecipe;
 import java.util.ArrayList;
 import java.util.List;
 import mezz.jei.api.IModPlugin;
@@ -29,6 +30,12 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
         return CrystalMultiplierMod.TIER_BLOCKS.isEmpty() ? ItemStack.EMPTY : CrystalMultiplierMod.TIER_BLOCKS.get(0).getItemStack();
     }
 
+    private static ItemStack anyProcessingMachine() {
+        return CrystalMultiplierMod.PROCESSING_BLOCK == null
+                ? ItemStack.EMPTY
+                : CrystalMultiplierMod.PROCESSING_BLOCK.getItemStack();
+    }
+
     @Override
     public ResourceLocation getPluginUid() {
         return PLUGIN_UID;
@@ -38,6 +45,8 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
     public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new CrystalMultiplicationRecipeCategory(
                 registration.getJeiHelpers().getGuiHelper(), anyMachine()));
+        registration.addRecipeCategories(new ProcessingRecipeCategory(
+                registration.getJeiHelpers().getGuiHelper(), anyProcessingMachine()));
     }
 
     @Override
@@ -48,6 +57,12 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
             recipes.addAll(recipeManager.getAllRecipesFor(CrystalMultiplicationRecipe.TYPE));
         }
         registration.addRecipes(CrystalMultiplicationRecipeCategory.RECIPE_TYPE, recipes);
+
+        List<ProcessingRecipe> processing = new ArrayList<>();
+        if (Minecraft.getInstance().level != null) {
+            processing.addAll(Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ProcessingRecipe.TYPE));
+        }
+        registration.addRecipes(ProcessingRecipeCategory.RECIPE_TYPE, processing);
     }
 
     @Override
@@ -55,6 +70,8 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
         for (var block : CrystalMultiplierMod.TIER_BLOCKS) {
             registration.addRecipeCatalyst(block.getItemStack(), CrystalMultiplicationRecipeCategory.RECIPE_TYPE);
         }
+        registration.addRecipeCatalyst(CrystalMultiplierMod.PROCESSING_BLOCK.getItemStack(),
+                ProcessingRecipeCategory.RECIPE_TYPE);
     }
 
     @Override

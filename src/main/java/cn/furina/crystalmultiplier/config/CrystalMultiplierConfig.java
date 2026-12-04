@@ -41,6 +41,7 @@ public final class CrystalMultiplierConfig {
     public static final ForgeConfigSpec.IntValue COMPAT_TICKS_PER_CYCLE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> AUTO_RECIPE_BLACKLIST;
     public static final ForgeConfigSpec.BooleanValue DISABLE_AUTO_RECIPES;
+    public static final ForgeConfigSpec.BooleanValue DEBUG_MODE;
     public static final ForgeConfigSpec.IntValue CONFIG_VERSION;
 
     static {
@@ -127,6 +128,14 @@ public final class CrystalMultiplierConfig {
                         "Lower this value to make every single card worth more.")
                 .translation(LANG_PREFIX + ".upgradeCardsPerStep")
                 .defineInRange("upgradeCardsPerStep", 8, 1, 512);
+
+        DEBUG_MODE = builder
+                .comment("Debug mode. When on, every data pack reload (and every client model bake) writes",
+                        "config/crystal_multiplier-debug.txt with the adapted recipe sources, every adapted",
+                        "output item plus its complete tag list, and the dynamic side texture state.",
+                        "Off by default; the file is only created while this is true.")
+                .translation(LANG_PREFIX + ".debugMode")
+                .define("debugMode", false);
 
         DISABLE_AUTO_RECIPES = builder
                 .comment("Turn off the recipes this mod generates in code for optional addon crystals",
@@ -272,6 +281,11 @@ public final class CrystalMultiplierConfig {
     }
 
     /** True when the machine should not generate any recipe in code at all. Off by default. */
+    /** Debug mode: dump recipe adaptation and side texture state into the config folder. */
+    public static boolean debugMode() {
+        return boolOr(DEBUG_MODE, false);
+    }
+
     public static boolean disableAutoRecipes() {
         return boolOr(DISABLE_AUTO_RECIPES, false);
     }

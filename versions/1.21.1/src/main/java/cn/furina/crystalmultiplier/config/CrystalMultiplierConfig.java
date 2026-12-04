@@ -48,6 +48,7 @@ public final class CrystalMultiplierConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> AUTO_RECIPE_BLACKLIST;
     /** Master switch for the whole auto generation (the hand written json recipes stay either way). */
     public static final ModConfigSpec.BooleanValue DISABLE_AUTO_RECIPES;
+    public static final ModConfigSpec.BooleanValue DEBUG_MODE;
     /** Format version of this file, reserved for future migrations. */
     public static final ModConfigSpec.IntValue CONFIG_VERSION;
 
@@ -156,6 +157,14 @@ public final class CrystalMultiplierConfig {
                         "and everything else keeps working. Default: empty.")
                 .translation(LANG_PREFIX + ".recipeOverrides")
                 .defineListAllowEmpty("recipeOverrides", List.<String>of(), entry -> entry instanceof String);
+
+        DEBUG_MODE = builder
+                .comment("Debug mode. When on, every data pack reload (and every client model bake) writes",
+                        "config/crystal_multiplier-debug.txt with the adapted recipe sources, every adapted",
+                        "output item plus its complete tag list, and the dynamic side texture state.",
+                        "Off by default; the file is only created while this is true.")
+                .translation(LANG_PREFIX + ".debugMode")
+                .define("debugMode", false);
 
         DISABLE_AUTO_RECIPES = builder
                 .comment("Set to true to switch the code side recipe generation off completely: no addon",
@@ -287,6 +296,11 @@ public final class CrystalMultiplierConfig {
     }
 
     /** False (the default) means the auto recipes are generated, true means they are not. */
+    /** Debug mode: dump recipe adaptation and side texture state into the config folder. */
+    public static boolean debugMode() {
+        return boolOr(DEBUG_MODE, false);
+    }
+
     public static boolean disableAutoRecipes() {
         return boolOr(DISABLE_AUTO_RECIPES, false);
     }

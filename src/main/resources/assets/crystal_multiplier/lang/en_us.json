@@ -78,5 +78,8 @@
   "crystal_multiplier.configuration.machine.stockStartThreshold": "Start threshold",
   "crystal_multiplier.configuration.machine.stockStartThreshold.tooltip": "Stock count at or below which crafting resumes.",
   "crystal_multiplier.gui.stock_toggle.on": "ON (this machine stops/starts at its thresholds)",
-  "crystal_multiplier.gui.stock_toggle.off": "OFF (this machine ignores stock control)"
+  "crystal_multiplier.gui.stock_toggle.off": "OFF (this machine ignores stock control)",
+  "jei.crystal_multiplier.processing": "Processing Machine",
+  "crystal_multiplier.configuration.machine.debugMode": "Debug mode",
+  "crystal_multiplier.configuration.machine.debugMode.tooltip": "When on, every data pack reload (and every client model bake) writes the dynamic side texture state, the adapted recipe sources and the full tag list of every adapted output into config/crystal_multiplier-debug.txt. Off by default."
 }

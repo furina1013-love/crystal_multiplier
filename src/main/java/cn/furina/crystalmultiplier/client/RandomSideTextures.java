@@ -118,6 +118,9 @@ public final class RandomSideTextures {
             }
         }
         LOGGER.info("crystal_multiplier: wrapped {} machine model(s) for the random side textures", targets.size());
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.reset("client model bake");
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.section("dynamic side textures");
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.value("wrapped models", targets.size());
     }
 
     /** Reads the model path out of a baked model key (1.20.1: the key is already a ResourceLocation). */
@@ -160,7 +163,11 @@ public final class RandomSideTextures {
         if (!picked.isEmpty()) {
             writeChoice(picked);
             LOGGER.info("crystal_multiplier: side textures: {}", picked);
+            cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.section("chosen side textures");
+            picked.forEach((side, id) -> cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.line(
+                    "- " + side.getSerializedName() + " = " + id));
         }
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.flush();
         return picked;
     }
 
@@ -248,6 +255,9 @@ public final class RandomSideTextures {
             }
         }
         LOGGER.info("crystal_multiplier: {} candidate texture(s), {} stitched", candidates.size(), stitched.size());
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.section("texture candidates");
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.value("candidates", candidates.size());
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.value("stitched", stitched.size());
         List<ResourceLocation> pool = new ArrayList<>(stitched.isEmpty() ? candidates : stitched);
         pool.sort(null);
         // Face assignment lives in a Minecraft free helper so it can be unit tested offline.

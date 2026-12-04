@@ -1,0 +1,9 @@
+{
+  "parent": "mekanism:block/machine",
+  "textures": {
+    "sides": "crystal_multiplier:block/machine/processing_side",
+    "up": "crystal_multiplier:block/machine/processing_top",
+    "down": "crystal_multiplier:block/machine/processing_top",
+    "front": "crystal_multiplier:block/machine/processing_front"
+  }
+}
