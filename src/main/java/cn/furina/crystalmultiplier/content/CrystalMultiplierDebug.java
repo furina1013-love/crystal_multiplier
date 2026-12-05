@@ -38,6 +38,9 @@ import org.jetbrains.annotations.Nullable;
 public final class CrystalMultiplierDebug {
 
     private static final String FILE_NAME = "crystal_multiplier-debug.txt";
+    /** The client writes its own file: the server reload would otherwise overwrite the texture dump. */
+    private static final String CLIENT_FILE_NAME = "crystal_multiplier-debug-client.txt";
+    private static String targetFile = FILE_NAME;
     private static final List<String> BUFFER = new ArrayList<>();
     private static boolean started;
 
@@ -50,6 +53,12 @@ public final class CrystalMultiplierDebug {
     }
 
     /** Starts a new report, truncating the previous one. Call once per reload / client model bake. */
+    /** Client side variant: a separate file, so a server reload cannot erase the texture dump. */
+    public static synchronized void resetClient(String trigger) {
+        targetFile = CLIENT_FILE_NAME;
+        reset(trigger);
+    }
+
     public static synchronized void reset(String trigger) {
         if (!enabled()) {
             return;
@@ -109,15 +118,15 @@ public final class CrystalMultiplierDebug {
         if (!enabled() || !started) {
             return;
         }
-        started = false;
-        Path path = FMLPaths.CONFIGDIR.get().resolve(FILE_NAME);
+        // Keep accumulating: later hooks (texture resolution) append to the same report and simply
+        // rewrite the file, which is cheap and only happens while debugMode is on.
+        Path path = FMLPaths.CONFIGDIR.get().resolve(targetFile);
         try {
             Files.createDirectories(path.getParent());
             Files.write(path, BUFFER, StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException ignored) {
             // A read-only config directory only means no dump; the game keeps running.
         }
-        BUFFER.clear();
     }
 
     /** Convenience: {@code key=value} line. */

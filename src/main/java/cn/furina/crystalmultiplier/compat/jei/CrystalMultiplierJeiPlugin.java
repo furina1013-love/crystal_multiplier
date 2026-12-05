@@ -4,6 +4,7 @@ import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.client.CrystalMultiplierScreen;
 import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
 import cn.furina.crystalmultiplier.content.ProcessingRecipe;
+import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
 import mezz.jei.api.IModPlugin;
@@ -49,6 +50,8 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
                 registration.getJeiHelpers().getGuiHelper(), anyProcessingMachine()));
     }
 
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         List<CrystalMultiplicationRecipe> recipes = new ArrayList<>();
@@ -63,6 +66,8 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
             processing.addAll(Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ProcessingRecipe.TYPE));
         }
         registration.addRecipes(ProcessingRecipeCategory.RECIPE_TYPE, processing);
+        LOGGER.info("crystal_multiplier JEI: {} crystal recipe(s), {} processing recipe(s)",
+                recipes.size(), processing.size());
     }
 
     @Override

@@ -4,6 +4,7 @@ import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.client.CrystalMultiplierScreen;
 import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
 import cn.furina.crystalmultiplier.content.ProcessingRecipe;
+import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
 import mezz.jei.api.IModPlugin;
@@ -17,6 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.slf4j.Logger;
 
 /**
  * JEI entry point (JEI 19.x for NeoForge 1.21.1): discovered by JEI itself (bytecode scan of the
@@ -82,6 +84,8 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
                 registration.getJeiHelpers().getGuiHelper(), anyProcessingMachine()));
     }
 
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         List<CrystalMultiplicationRecipe> recipes = new ArrayList<>();
@@ -101,6 +105,8 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
                     .forEach(holder -> processing.add(holder.value()));
         }
         registration.addRecipes(ProcessingRecipeCategory.RECIPE_TYPE, processing);
+        LOGGER.info("crystal_multiplier JEI: {} crystal recipe(s), {} processing recipe(s)",
+                recipes.size(), processing.size());
     }
 
     @Override

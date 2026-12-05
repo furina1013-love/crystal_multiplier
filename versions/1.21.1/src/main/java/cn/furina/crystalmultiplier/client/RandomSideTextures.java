@@ -117,9 +117,20 @@ public final class RandomSideTextures {
             }
         }
         LOGGER.info("crystal_multiplier: wrapped {} machine model(s) for the random side textures", targets.size());
-        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.reset("client model bake");
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.resetClient("client model bake");
         cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.section("dynamic side textures");
         cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.value("wrapped models", targets.size());
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.value("bake map size", models.size());
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.flush();
+        int shown = 0;
+        for (Object key : models.keySet()) {
+            String text = String.valueOf(key);
+            if (text.contains(MOD_ID) && shown < 6) {
+                cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.line("- bake key: " + text
+                        + " class=" + key.getClass().getSimpleName());
+                shown++;
+            }
+        }
     }
 
     /** Reads the model path out of a baked model key (1.21.1: the key is a ModelResourceLocation record). */
@@ -160,7 +171,6 @@ public final class RandomSideTextures {
             picked.forEach((side, id) -> cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.line(
                     "- " + side.getSerializedName() + " = " + id));
         }
-        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.flush();
         return picked;
     }
 
@@ -373,9 +383,15 @@ public final class RandomSideTextures {
             TextureAtlasSprite sprite = Minecraft.getInstance()
                     .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(atlasId(id));
             if (sprite == null || "missingno".equals(sprite.contents().name().getPath())) {
+                cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.line("- sprite MISSING for " + side
+                        + " id=" + id);
+                cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.flush();
                 return null;
             }
             this.sprites.put(side, sprite);
+            cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.line("- sprite OK for " + side
+                    + " id=" + id + " -> " + sprite.contents().name());
+            cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.flush();
             return sprite;
         }
 
