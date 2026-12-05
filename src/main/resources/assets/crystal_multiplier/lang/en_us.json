@@ -3,7 +3,7 @@
   "block.crystal_multiplier.crystal_multiplier_advanced": "Advanced Crystal Multiplier",
   "block.crystal_multiplier.crystal_multiplier_elite": "Elite Crystal Multiplier",
   "block.crystal_multiplier.crystal_multiplier_ultimate": "Ultimate Crystal Multiplier",
-  "block.crystal_multiplier.processing_machine": "Processing Machine",
+  "block.crystal_multiplier.processing_machine": "Processing Machine (Basic)",
   "crystal_multiplier.configuration.machine": "Crystal Multiplier (machine)",
   "crystal_multiplier.configuration.machine.baseEnergyMultiplier": "Base energy multiplier",
   "crystal_multiplier.configuration.machine.baseEnergyMultiplier.tooltip": "Global factor on the energy cost of every operation.",
@@ -88,5 +88,9 @@
   "crystal_multiplier.gui.stock_stop_threshold": "Stock stop ≥ %s",
   "crystal_multiplier.gui.stock_start_threshold": "Stock start ≤ %s",
   "crystal_multiplier.gui.stock_stop_short": "stop ≥ %s",
-  "crystal_multiplier.gui.stock_start_short": "start ≤ %s"
+  "crystal_multiplier.gui.stock_start_short": "start ≤ %s",
+  "block.crystal_multiplier.processing_machine_advanced": "Advanced Processing Machine",
+  "block.crystal_multiplier.processing_machine_elite": "Elite Processing Machine",
+  "block.crystal_multiplier.processing_machine_ultimate": "Ultimate Processing Machine",
+  "crystal_multiplier.gui.stock_window": "Stock & network settings"
 }

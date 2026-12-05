@@ -25,12 +25,20 @@ import net.minecraft.world.level.material.MapColor;
  */
 public class ProcessingMachineBlock extends BlockTile<ProcessingMachineBlockEntity, BlockTypeTile<ProcessingMachineBlockEntity>> {
 
-    public ProcessingMachineBlock(BlockTypeTile<ProcessingMachineBlockEntity> type) {
+    private final CrystalTier tier;
+
+    public ProcessingMachineBlock(BlockTypeTile<ProcessingMachineBlockEntity> type, CrystalTier tier) {
         super(type, properties -> properties
                 .mapColor(MapColor.METAL)
                 .strength(3.5F, 6.0F)
                 .sound(SoundType.METAL)
                 .requiresCorrectToolForDrops());
+        this.tier = tier;
+    }
+
+    /** Tier of this machine block; drives speed, energy buffer and slot size. */
+    public CrystalTier getTier() {
+        return this.tier;
     }
 
     // 1.21.1: comparator support comes from Attributes.COMPARATOR (registered on the block type in

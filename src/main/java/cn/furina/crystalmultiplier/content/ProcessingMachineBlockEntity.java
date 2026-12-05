@@ -99,6 +99,14 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     /** Game time of the last eject chime, so the sound keeps a minimum distance (not serialised). */
     private long lastEjectSoundTick = -EJECT_SOUND_COOLDOWN_TICKS;
 
+    /** Tier of this machine; drives speed, energy (from the block type) and slot size. */
+    public CrystalTier getTier() {
+        if (this.getBlockState().getBlock() instanceof ProcessingMachineBlock block) {
+            return block.getTier();
+        }
+        return CrystalTier.BASIC;
+    }
+
     public ProcessingMachineBlockEntity(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
@@ -108,8 +116,10 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     }
 
     private static IBlockProvider blockProviderFor(Block block) {
-        if (block == CrystalMultiplierMod.PROCESSING_BLOCK.getBlock()) {
-            return CrystalMultiplierMod.PROCESSING_BLOCK;
+        for (var entry : CrystalMultiplierMod.PROCESSING_BLOCKS) {
+            if (entry.getBlock() == block) {
+                return entry;
+            }
         }
         throw new IllegalStateException("Unknown processing machine block: " + block);
     }
@@ -154,8 +164,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        this.inputSlot = ProcessingSlot.input(listener, INPUT_SLOT_X, INPUT_SLOT_Y);
-        this.outputSlot = ProcessingSlot.output(listener, OUTPUT_SLOT_X, OUTPUT_SLOT_Y);
+        this.inputSlot = ProcessingSlot.input(() -> this.getTier().getOutputStackLimit(), listener, INPUT_SLOT_X, INPUT_SLOT_Y);
+        this.outputSlot = ProcessingSlot.output(() -> this.getTier().getOutputStackLimit(), listener, OUTPUT_SLOT_X, OUTPUT_SLOT_Y);
         builder.addSlot(this.inputSlot);
         builder.addSlot(this.outputSlot);
         return builder.build();
@@ -274,7 +284,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             ItemStack result = recipe.getResultItem(this.level.registryAccess());
             int amount = Math.max(1, result.getCount());
             if (this.canAccept(result, amount)) {
-                this.ticksRequired = recipe.getTicks();
+                this.ticksRequired = Math.max(1, (int) Math.round(recipe.getTicks() / this.getTier().getSpeedMultiplier()));
                 this.energyPerTick = recipe.getEnergyPerTick();
 
                 int charge = (int) Math.min(this.energyPerTick, this.energyContainer.getEnergy().getValue());

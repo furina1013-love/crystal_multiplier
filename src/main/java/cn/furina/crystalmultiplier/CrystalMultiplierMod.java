@@ -68,8 +68,12 @@ public class CrystalMultiplierMod {
     private static final int PROCESSING_CAPACITY = 20_000;
 
     /** Registered in the static block below: the block type has to exist before the block. */
+    public static final java.util.List<BlockRegistryObject<ProcessingMachineBlock, BlockItem>> PROCESSING_BLOCKS =
+            new java.util.ArrayList<>();
+    public static final java.util.List<TileEntityTypeRegistryObject<ProcessingMachineBlockEntity>> PROCESSING_TILES =
+            new java.util.ArrayList<>();
+    /** Basic tier block, kept for the places that only need one representative item. */
     public static BlockRegistryObject<ProcessingMachineBlock, BlockItem> PROCESSING_BLOCK;
-    public static TileEntityTypeRegistryObject<ProcessingMachineBlockEntity> PROCESSING_TILE;
     /** Has to stay non final: the menu factory needs the registry object that is created with it. */
     public static ContainerTypeRegistryObject<ProcessingMachineMenu> PROCESSING_CONTAINER;
 
@@ -137,31 +141,54 @@ public class CrystalMultiplierMod {
                 ProcessingRecipe.Serializer::new);
         RECIPE_TYPES.register("processing", () -> ProcessingRecipe.TYPE);
 
-        // ===== Generic processing machine =====
-        // Same order as the crystal multiplier tiers: the block type references the tile register
-        // and the menu, the block takes the type, the tile takes the block.
-        BlockTypeTile<ProcessingMachineBlockEntity> processingType = BlockTypeTile.BlockTileBuilder
-                .<ProcessingMachineBlockEntity>createBlock(() -> PROCESSING_TILE,
-                        () -> "block.crystal_multiplier.processing_machine")
-                .withGui(() -> PROCESSING_CONTAINER)
-                .with(new Attribute[]{
+        // ===== Generic processing machine (four tiers) =====
+        // Same pattern as the crystal multiplier: the block type references the tile register and
+        // the menu, the block takes the type, the tile takes the block. Every tier links to the next
+        // one through AttributeUpgradeable, so Mekanism's tier installer can upgrade it in place.
+        CrystalTier[] processingTiers = CrystalTier.values();
+        for (int index = 0; index < processingTiers.length; index++) {
+            CrystalTier tier = processingTiers[index];
+            int slot = index;
+            Attribute[] attributes;
+            if (slot + 1 < processingTiers.length) {
+                attributes = new Attribute[]{
                         Attributes.INVENTORY,
                         Attributes.ACTIVE,
                         Attributes.REDSTONE,
-                        new AttributeStateFacing()
-                })
-                .withEnergyConfig(
-                        () -> FloatingLong.create(PROCESSING_TRANSFER),
-                        () -> FloatingLong.create(PROCESSING_CAPACITY))
-                .withSupportedUpgrades(EnumSet.of(Upgrade.SPEED, Upgrade.ENERGY))
-                .build();
-        BlockRegistryObject<ProcessingMachineBlock, BlockItem> processingBlock =
-                BLOCKS.register("processing_machine", () -> new ProcessingMachineBlock(processingType));
-        PROCESSING_BLOCK = processingBlock;
-        PROCESSING_TILE = BLOCK_ENTITIES.register(processingBlock, ProcessingMachineBlockEntity::new,
-                TileEntityMekanism::tickServer, TileEntityMekanism::tickClient);
+                        new AttributeStateFacing(),
+                        new AttributeTier<>(tier),
+                        new AttributeUpgradeable(() -> PROCESSING_BLOCKS.get(slot + 1))
+                };
+            } else {
+                attributes = new Attribute[]{
+                        Attributes.INVENTORY,
+                        Attributes.ACTIVE,
+                        Attributes.REDSTONE,
+                        new AttributeStateFacing(),
+                        new AttributeTier<>(tier)
+                };
+            }
+            String name = "processing_machine" + (tier == CrystalTier.BASIC ? "" : "_" + tier.getSerializedName());
+            BlockTypeTile<ProcessingMachineBlockEntity> processingType = BlockTypeTile.BlockTileBuilder
+                    .<ProcessingMachineBlockEntity>createBlock(() -> PROCESSING_TILES.get(slot),
+                            () -> "block.crystal_multiplier." + name)
+                    .withGui(() -> PROCESSING_CONTAINER)
+                    .with(attributes)
+                    .withEnergyConfig(
+                            () -> FloatingLong.create(tier.getBaseTransfer()),
+                            () -> FloatingLong.create(tier.getEnergyCapacity()))
+                    .withSupportedUpgrades(EnumSet.of(Upgrade.SPEED, Upgrade.ENERGY))
+                    .build();
+            BlockRegistryObject<ProcessingMachineBlock, BlockItem> processingBlock =
+                    BLOCKS.register(name, () -> new ProcessingMachineBlock(processingType, tier));
+            PROCESSING_BLOCKS.add(processingBlock);
+            PROCESSING_TILES.add(BLOCK_ENTITIES.register(processingBlock, ProcessingMachineBlockEntity::new,
+                    TileEntityMekanism::tickServer, TileEntityMekanism::tickClient));
+        }
+        PROCESSING_BLOCK = PROCESSING_BLOCKS.get(0);
         PROCESSING_CONTAINER = CONTAINERS.register("processing_machine", ProcessingMachineBlockEntity.class,
                 (id, inventory, tile) -> new ProcessingMachineMenu(id, inventory, tile));
+
         TAB = TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.crystal_multiplier"))
                 .icon(() -> TIER_BLOCKS.get(tiers.length - 1).getItemStack())

@@ -18,7 +18,10 @@ import net.minecraft.world.level.material.MapColor;
  */
 public class ProcessingMachineBlock extends BlockTile<ProcessingMachineBlockEntity, BlockTypeTile<ProcessingMachineBlockEntity>> {
 
-    public ProcessingMachineBlock(BlockTypeTile<ProcessingMachineBlockEntity> type) {
+    private final CrystalTier tier;
+
+    public ProcessingMachineBlock(BlockTypeTile<ProcessingMachineBlockEntity> type, CrystalTier tier) {
+        this.tier = tier;
         super(type, properties -> properties
                 .mapColor(MapColor.METAL)
                 .strength(3.5F, 6.0F)
@@ -34,6 +37,11 @@ public class ProcessingMachineBlock extends BlockTile<ProcessingMachineBlockEnti
      * {@code hasAnalogOutputSignal} decides whether it is asked at all. Both are forwarded to
      * {@link ProcessingMachineBlockEntity#getAnalogOutputSignal()} (progress or input fill * 15).
      */
+    /** Tier of this machine block; drives speed, energy buffer and slot size. */
+    public CrystalTier getTier() {
+        return this.tier;
+    }
+
     @Override
     public boolean hasAnalogOutputSignal(BlockState state) {
         return true;

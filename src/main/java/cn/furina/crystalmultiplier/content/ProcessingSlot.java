@@ -44,12 +44,14 @@ public class ProcessingSlot extends BasicInventorySlot {
         this.setSlotType(output ? ContainerSlotType.OUTPUT : ContainerSlotType.INPUT);
     }
 
-    public static ProcessingSlot input(@Nullable IContentsListener listener, int x, int y) {
-        return new ProcessingSlot(() -> CAPACITY, false, listener, x, y);
+    public static ProcessingSlot input(java.util.function.IntSupplier capacity, @Nullable IContentsListener listener,
+                                       int x, int y) {
+        return new ProcessingSlot(capacity, false, listener, x, y);
     }
 
-    public static ProcessingSlot output(@Nullable IContentsListener listener, int x, int y) {
-        return new ProcessingSlot(() -> CAPACITY, true, listener, x, y);
+    public static ProcessingSlot output(java.util.function.IntSupplier capacity, @Nullable IContentsListener listener,
+                                        int x, int y) {
+        return new ProcessingSlot(capacity, true, listener, x, y);
     }
 
     public boolean isOutput() {

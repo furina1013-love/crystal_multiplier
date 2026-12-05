@@ -48,37 +48,12 @@ public class CrystalMultiplierScreen extends GuiConfigurableTile<CrystalMultipli
         this.addRenderableWidget(new GuiVerticalPowerBar(this, this.tile.getEnergyContainer(), 164, 15));
         this.addRenderableWidget(new GuiEnergyTab(this, this.tile.getEnergyContainer(), this.tile::getActive));
         this.addRenderableWidget(new GuiProgress(this.tile::getScaledProgress, ProgressType.RIGHT, this, 52, 45));
-        addStockButtons();
-    }
-
-    /** Stop/start threshold buttons: one row each, the values are synced per machine. */
-    private void addStockButtons() {
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 60, 10, 10,
-                Component.literal("-"), (element, mouseX, mouseY) -> {
-                    click(CrystalMultiplierMenu.BUTTON_STOCK_STOP_DOWN);
+        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 62, 18, 18,
+                Component.literal("库"), (element, mouseX, mouseY) -> {
+                    this.addWindow(new cn.furina.crystalmultiplier.client.gui.StockWindow(
+                            this, this.leftPos + 30, this.topPos + 20, this.tile));
                     return true;
                 }));
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 66, 60, 10, 10,
-                Component.literal("+"), (element, mouseX, mouseY) -> {
-                    click(CrystalMultiplierMenu.BUTTON_STOCK_STOP_UP);
-                    return true;
-                }));
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 72, 10, 10,
-                Component.literal("-"), (element, mouseX, mouseY) -> {
-                    click(CrystalMultiplierMenu.BUTTON_STOCK_START_DOWN);
-                    return true;
-                }));
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 66, 72, 10, 10,
-                Component.literal("+"), (element, mouseX, mouseY) -> {
-                    click(CrystalMultiplierMenu.BUTTON_STOCK_START_UP);
-                    return true;
-                }));
-    }
-
-    private void click(int id) {
-        if (this.minecraft != null && this.minecraft.gameMode != null) {
-            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, id);
-        }
     }
 
     @Override
@@ -86,12 +61,6 @@ public class CrystalMultiplierScreen extends GuiConfigurableTile<CrystalMultipli
         // Title and "Inventory" label exactly like Mekanism's own machine GUIs do it.
         this.renderTitleText(guiGraphics);
         this.renderInventoryText(guiGraphics);
-        if (this.tile.isStockStopEnabled()) {
-            guiGraphics.drawString(this.font, Component.translatable("crystal_multiplier.gui.stock_stop_short",
-                    this.tile.getStockStopThreshold()), 18, 61, 0x404040, false);
-            guiGraphics.drawString(this.font, Component.translatable("crystal_multiplier.gui.stock_start_short",
-                    this.tile.getStockStartThreshold()), 18, 73, 0x404040, false);
-        }
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

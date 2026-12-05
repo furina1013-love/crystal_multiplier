@@ -143,6 +143,14 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     /** Last comparator level handed back by {@link #getRedstoneLevel()}, only used to avoid pointless updates. */
     private int lastComparatorLevel = -1;
 
+    /** Tier of this machine; drives speed, energy (block type) and slot size. */
+    public CrystalTier getTier() {
+        if (this.getBlockState().getBlock() instanceof ProcessingMachineBlock block) {
+            return block.getTier();
+        }
+        return CrystalTier.BASIC;
+    }
+
     public ProcessingMachineBlockEntity(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
         // Built right away (the slots and the energy container exist once super() returned) so the
@@ -162,8 +170,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
-        this.inputSlot = ProcessingSlot.input(listener, INPUT_SLOT_X, INPUT_SLOT_Y);
-        this.outputSlot = ProcessingSlot.output(listener, OUTPUT_SLOT_X, OUTPUT_SLOT_Y);
+        this.inputSlot = ProcessingSlot.input(() -> this.getTier().getOutputStackLimit(), listener, INPUT_SLOT_X, INPUT_SLOT_Y);
+        this.outputSlot = ProcessingSlot.output(() -> this.getTier().getOutputStackLimit(), listener, OUTPUT_SLOT_X, OUTPUT_SLOT_Y);
         builder.addSlot(this.inputSlot);
         builder.addSlot(this.outputSlot);
         return builder.build();
@@ -302,7 +310,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             ItemStack result = recipe.getResultItem(this.level.registryAccess());
             int amount = Math.max(1, result.getCount());
             if (this.canAccept(result, amount)) {
-                this.ticksRequired = recipe.getTicks();
+                this.ticksRequired = Math.max(1, (int) Math.round(recipe.getTicks() / this.getTier().getSpeedMultiplier()));
                 this.energyPerTick = recipe.getEnergyPerTick();
 
                 // 1.21.1: Mekanism energy is a long, so no FloatingLong conversion is needed.

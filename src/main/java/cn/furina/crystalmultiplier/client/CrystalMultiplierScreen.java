@@ -43,25 +43,11 @@ public class CrystalMultiplierScreen extends GuiConfigurableTile<CrystalMultipli
         this.addRenderableWidget(new GuiVerticalPowerBar(this, this.tile.getEnergyContainer(), 164, 15));
         this.addRenderableWidget(new GuiEnergyTab(this, this.tile.getEnergyContainer(), this.tile::getActive));
         this.addRenderableWidget(new GuiProgress(this.tile::getScaledProgress, ProgressType.RIGHT, this, 52, 45));
-        addStockButtons();
-    }
-
-    /** Stop/start threshold buttons: one row each, the values are synced per machine. */
-    private void addStockButtons() {
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 60, 10, 10,
-                Component.literal("-"), () -> this.click(CrystalMultiplierMenu.BUTTON_STOCK_STOP_DOWN), null));
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 66, 60, 10, 10,
-                Component.literal("+"), () -> this.click(CrystalMultiplierMenu.BUTTON_STOCK_STOP_UP), null));
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 72, 10, 10,
-                Component.literal("-"), () -> this.click(CrystalMultiplierMenu.BUTTON_STOCK_START_DOWN), null));
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 66, 72, 10, 10,
-                Component.literal("+"), () -> this.click(CrystalMultiplierMenu.BUTTON_STOCK_START_UP), null));
-    }
-
-    private void click(int id) {
-        if (this.minecraft != null && this.minecraft.gameMode != null) {
-            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, id);
-        }
+        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 62, 18, 18,
+                Component.literal("库"), () -> this.addWindow(new cn.furina.crystalmultiplier.client.gui.StockWindow(
+                        this, this.leftPos + 30, this.topPos + 20, this.tile)),
+                (element, graphics, mouseX, mouseY) -> element.displayTooltips(graphics, mouseX, mouseY,
+                        Component.translatable("crystal_multiplier.gui.stock_window"))));
     }
 
     @Override
@@ -69,12 +55,6 @@ public class CrystalMultiplierScreen extends GuiConfigurableTile<CrystalMultipli
         // renderTitleText already draws the centered title; drawing this.title again would duplicate it.
         this.renderTitleText(guiGraphics);
         this.drawString(guiGraphics, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, this.titleTextColor());
-        if (this.tile.isStockStopEnabled()) {
-            this.drawString(guiGraphics, Component.translatable("crystal_multiplier.gui.stock_stop_short",
-                    this.tile.getStockStopThreshold()), 18, 61, 0x404040);
-            this.drawString(guiGraphics, Component.translatable("crystal_multiplier.gui.stock_start_short",
-                    this.tile.getStockStartThreshold()), 18, 73, 0x404040);
-        }
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

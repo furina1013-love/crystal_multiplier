@@ -3,7 +3,7 @@
   "block.crystal_multiplier.crystal_multiplier_advanced": "高级水晶增殖机",
   "block.crystal_multiplier.crystal_multiplier_elite": "精英水晶增殖机",
   "block.crystal_multiplier.crystal_multiplier_ultimate": "终极水晶增殖机",
-  "block.crystal_multiplier.processing_machine": "处理机",
+  "block.crystal_multiplier.processing_machine": "处理机（基础）",
   "crystal_multiplier.configuration.machine": "水晶增殖机（机器参数）",
   "crystal_multiplier.configuration.machine.baseEnergyMultiplier": "基础能耗倍率",
   "crystal_multiplier.configuration.machine.baseEnergyMultiplier.tooltip": "所有操作能耗的全局倍率。",
@@ -88,5 +88,9 @@
   "crystal_multiplier.gui.stock_stop_threshold": "库存停机 ≥ %s",
   "crystal_multiplier.gui.stock_start_threshold": "库存开工 ≤ %s",
   "crystal_multiplier.gui.stock_stop_short": "停 ≥ %s",
-  "crystal_multiplier.gui.stock_start_short": "启 ≤ %s"
+  "crystal_multiplier.gui.stock_start_short": "启 ≤ %s",
+  "block.crystal_multiplier.processing_machine_advanced": "高级处理机",
+  "block.crystal_multiplier.processing_machine_elite": "精英处理机",
+  "block.crystal_multiplier.processing_machine_ultimate": "终极处理机",
+  "crystal_multiplier.gui.stock_window": "库存与网络设置"
 }

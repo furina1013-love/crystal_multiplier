@@ -76,8 +76,9 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
         for (var block : CrystalMultiplierMod.TIER_BLOCKS) {
             registration.addRecipeCatalyst(block.getItemStack(), CrystalMultiplicationRecipeCategory.RECIPE_TYPE);
         }
-        registration.addRecipeCatalyst(CrystalMultiplierMod.PROCESSING_BLOCK.getItemStack(),
-                ProcessingRecipeCategory.RECIPE_TYPE);
+        for (var block : CrystalMultiplierMod.PROCESSING_BLOCKS) {
+            registration.addRecipeCatalyst(block.getItemStack(), ProcessingRecipeCategory.RECIPE_TYPE);
+        }
     }
 
     @Override

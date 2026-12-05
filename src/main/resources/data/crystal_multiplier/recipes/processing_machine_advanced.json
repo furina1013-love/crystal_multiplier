@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AMA",
+    "MPM",
+    "AMA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanism:alloy_infused"
+    },
+    "M": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "crystal_multiplier:processing_machine"
+    }
+  },
+  "result": {
+    "item": "crystal_multiplier:processing_machine_advanced"
+  }
+}

@@ -1,0 +1,42 @@
+<path>/root/java-mod-dev/crystal_multiplier/src/main/resources/assets/crystal_multiplier/blockstates/processing_machine.json</path>
+<type>file</type>
+<content>
+1: {
+2:   "variants": {
+3:     "facing=north,active=false": {
+4:       "model": "crystal_multiplier:block/processing_machine",
+5:       "y": 0
+6:     },
+7:     "facing=north,active=true": {
+8:       "model": "crystal_multiplier:block/processing_machine_active",
+9:       "y": 0
+10:     },
+11:     "facing=east,active=false": {
+12:       "model": "crystal_multiplier:block/processing_machine",
+13:       "y": 90
+14:     },
+15:     "facing=east,active=true": {
+16:       "model": "crystal_multiplier:block/processing_machine_active",
+17:       "y": 90
+18:     },
+19:     "facing=south,active=false": {
+20:       "model": "crystal_multiplier:block/processing_machine",
+21:       "y": 180
+22:     },
+23:     "facing=south,active=true": {
+24:       "model": "crystal_multiplier:block/processing_machine_active",
+25:       "y": 180
+26:     },
+27:     "facing=west,active=false": {
+28:       "model": "crystal_multiplier:block/processing_machine",
+29:       "y": 270
+30:     },
+31:     "facing=west,active=true": {
+32:       "model": "crystal_multiplier:block/processing_machine_active",
+33:       "y": 270
+34:     }
+35:   }
+36: }
+
+(End of file - total 36 lines)
+</content>

@@ -114,9 +114,8 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
         for (ItemStack stack : machineStacks()) {
             registration.addRecipeCatalyst(stack, CrystalMultiplicationRecipeCategory.RECIPE_TYPE);
         }
-        ItemStack processing = anyProcessingMachine();
-        if (!processing.isEmpty()) {
-            registration.addRecipeCatalyst(processing, ProcessingRecipeCategory.RECIPE_TYPE);
+        for (var block : CrystalMultiplierMod.PROCESSING_BLOCKS) {
+            registration.addRecipeCatalyst(new ItemStack(block.asItem()), ProcessingRecipeCategory.RECIPE_TYPE);
         }
     }
 
