@@ -13,12 +13,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI category of the generic processing machine: one input on the left, one result on the right,
- * energy and time in between. Recipes are data driven (including the ones auto-mirrored from AE2
- * inscriber recipes), so everything shown here comes straight from the live recipe manager.
+ * JEI category of the generic processing machine, laid out like a Mekanism machine: the machine
+ * style panel with two slot wells and a progress arrow, energy and time under the arrow.
  */
 public class ProcessingRecipeCategory implements IRecipeCategory<ProcessingRecipe> {
 
@@ -28,12 +28,14 @@ public class ProcessingRecipeCategory implements IRecipeCategory<ProcessingRecip
     private static final int WIDTH = 156;
     private static final int HEIGHT = 54;
     private static final int TEXT = 0xFF404040;
+    private static final ResourceLocation BACKGROUND =
+            new ResourceLocation("crystal_multiplier", "textures/gui/jei_processing.png");
 
     private final IDrawable background;
     private final IDrawable icon;
 
     public ProcessingRecipeCategory(IGuiHelper guiHelper, ItemStack catalyst) {
-        this.background = guiHelper.createBlankDrawable(WIDTH, HEIGHT);
+        this.background = guiHelper.createDrawable(BACKGROUND, 0, 0, WIDTH, HEIGHT);
         this.icon = guiHelper.createDrawableItemStack(catalyst);
     }
 
@@ -70,8 +72,7 @@ public class ProcessingRecipeCategory implements IRecipeCategory<ProcessingRecip
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, ProcessingRecipe recipe, IFocusGroup focuses) {
         builder.addSlot(RecipeIngredientRole.INPUT, 6, 6).addIngredients(recipe.getInput());
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 128, 6)
-                .addItemStack(recipe.getResultItem(RegistryAccess.EMPTY));
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 128, 6).addItemStack(recipe.getResultItem(RegistryAccess.EMPTY));
     }
 
     @Override
@@ -79,8 +80,8 @@ public class ProcessingRecipeCategory implements IRecipeCategory<ProcessingRecip
                      double mouseX, double mouseY) {
         var font = Minecraft.getInstance().font;
         graphics.drawString(font, Component.translatable("jei.crystal_multiplier.energy", recipe.getEnergyPerTick()),
-                28, 10, TEXT, false);
+                28, 28, TEXT, false);
         graphics.drawString(font, Component.translatable("jei.crystal_multiplier.time",
-                String.format(java.util.Locale.ROOT, "%.1f", recipe.getTicks() / 20.0D)), 28, 24, TEXT, false);
+                String.format(java.util.Locale.ROOT, "%.1f", recipe.getTicks() / 20.0D)), 28, 40, TEXT, false);
     }
 }

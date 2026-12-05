@@ -132,6 +132,14 @@ public final class RandomSideTextures {
                 shown++;
             }
         }
+        // Resolve the pick here as well: the machine may never be rendered during a session (menu
+        // preview, chunk culling), and then the lazy sprite path would never report anything.
+        Map<Direction, ResourceLocation> resolved = picks();
+        LOGGER.info("crystal_multiplier: side textures at bake: {}", resolved);
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.section("side textures at bake");
+        resolved.forEach((side, id) -> cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.line(
+                "- " + side.getSerializedName() + " = " + id));
+        cn.furina.crystalmultiplier.content.CrystalMultiplierDebug.flush();
     }
 
     /** Reads the model path out of a baked model key (1.20.1: the key is already a ResourceLocation). */
