@@ -17,6 +17,7 @@
     }
   },
   "result": {
-    "item": "crystal_multiplier:processing_machine_ultimate"
+    "id": "crystal_multiplier:processing_machine_ultimate",
+    "count": 1
   }
 }

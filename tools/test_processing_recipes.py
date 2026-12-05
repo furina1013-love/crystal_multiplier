@@ -9,6 +9,7 @@ installed and the server log is checked for exactly one mirrored addon recipe:
 """
 import argparse
 import glob
+import io
 import json
 import os
 import shutil
@@ -181,6 +182,30 @@ def integration_check(jar, server, java_home):
             shutil.move(os.path.join(backup, "crystal_multiplier-common.toml"), config)
 
 
+def check_crafting_recipes():
+    """1.21.1 uses the item stack codec (result.id), 1.20.1 the old result.item shape.
+
+    A mismatch makes the recipe fail to parse silently, which in game looks exactly like "the
+    machine has no recipe" - the bug fixed in 2.0.2.
+    """
+    ok = True
+    for folder, newer in [(ROOT + '/versions/1.21.1/src/main/resources/data/crystal_multiplier/recipe', True),
+                          (ROOT + '/src/main/resources/data/crystal_multiplier/recipes', False)]:
+        for path in sorted(glob.glob(folder + '/*.json')):
+            with io.open(path, encoding='utf-8') as handle:
+                data = json.load(handle)
+            if data.get('type') != 'minecraft:crafting_shaped':
+                continue
+            result = data.get('result') or {}
+            key = 'id' if newer else 'item'
+            if key not in result:
+                print('  FAIL  %s uses the wrong result field for this version' % path)
+                ok = False
+    print('  PASS  crafting recipe result fields match their version' if ok
+          else '  FAIL  result field mismatch')
+    return ok
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--jar")
@@ -188,6 +213,7 @@ def main():
     parser.add_argument("--java-home", default=os.environ.get("JAVA_HOME"))
     args = parser.parse_args()
     static_checks()
+    check_crafting_recipes()
     if args.jar:
         integration_check(args.jar, args.server, args.java_home)
     print("OK")

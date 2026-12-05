@@ -17,6 +17,7 @@
     }
   },
   "result": {
-    "item": "crystal_multiplier:processing_machine"
+    "id": "crystal_multiplier:processing_machine",
+    "count": 1
   }
 }
