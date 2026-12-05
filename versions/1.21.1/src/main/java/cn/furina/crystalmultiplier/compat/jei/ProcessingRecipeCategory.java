@@ -25,7 +25,7 @@ public class ProcessingRecipeCategory implements IRecipeCategory<ProcessingRecip
     public static final RecipeType<ProcessingRecipe> RECIPE_TYPE =
             RecipeType.create("crystal_multiplier", "processing", ProcessingRecipe.class);
 
-    private static final int WIDTH = 132;
+    private static final int WIDTH = 144;
     private static final int HEIGHT = 54;
     private static final int TEXT = 0xFF404040;
     private static final ResourceLocation BACKGROUND =
@@ -71,8 +71,8 @@ public class ProcessingRecipeCategory implements IRecipeCategory<ProcessingRecip
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, ProcessingRecipe recipe, IFocusGroup focuses) {
-        builder.addSlot(RecipeIngredientRole.INPUT, 6, 6).addIngredients(recipe.getInput());
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 6).addItemStack(recipe.getResultItem(RegistryAccess.EMPTY));
+        builder.addSlot(RecipeIngredientRole.INPUT, 36, 1).addIngredients(recipe.getInput());
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 88, 19).addItemStack(recipe.getResultItem(RegistryAccess.EMPTY));
     }
 
     @Override
@@ -80,8 +80,8 @@ public class ProcessingRecipeCategory implements IRecipeCategory<ProcessingRecip
                      double mouseX, double mouseY) {
         var font = Minecraft.getInstance().font;
         graphics.drawString(font, Component.translatable("jei.crystal_multiplier.energy", recipe.getEnergyPerTick()),
-                30, 30, TEXT, false);
+                58, 38, TEXT, false);
         graphics.drawString(font, Component.translatable("jei.crystal_multiplier.time",
-                String.format(java.util.Locale.ROOT, "%.1f", recipe.getTicks() / 20.0D)), 30, 42, TEXT, false);
+                String.format(java.util.Locale.ROOT, "%.1f", recipe.getTicks() / 20.0D)), 58, 47, TEXT, false);
     }
 }
