@@ -86,5 +86,7 @@
   "crystal_multiplier.gui.stock_control.on": "按库存启停：开（达到停机阈值暂停，降到开工阈值恢复）",
   "crystal_multiplier.gui.stock_control.off": "按库存启停：关（该机器不受库存限制）",
   "crystal_multiplier.gui.stock_stop_threshold": "库存停机 ≥ %s",
-  "crystal_multiplier.gui.stock_start_threshold": "库存开工 ≤ %s"
+  "crystal_multiplier.gui.stock_start_threshold": "库存开工 ≤ %s",
+  "crystal_multiplier.gui.stock_stop_short": "停 ≥ %s",
+  "crystal_multiplier.gui.stock_start_short": "启 ≤ %s"
 }

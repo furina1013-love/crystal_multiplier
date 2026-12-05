@@ -53,22 +53,22 @@ public class CrystalMultiplierScreen extends GuiConfigurableTile<CrystalMultipli
 
     /** Stop/start threshold buttons: one row each, the values are synced per machine. */
     private void addStockButtons() {
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 58, 12, 12,
+        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 60, 10, 10,
                 Component.literal("-"), (element, mouseX, mouseY) -> {
                     click(CrystalMultiplierMenu.BUTTON_STOCK_STOP_DOWN);
                     return true;
                 }));
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 116, 58, 12, 12,
+        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 66, 60, 10, 10,
                 Component.literal("+"), (element, mouseX, mouseY) -> {
                     click(CrystalMultiplierMenu.BUTTON_STOCK_STOP_UP);
                     return true;
                 }));
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 72, 12, 12,
+        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 72, 10, 10,
                 Component.literal("-"), (element, mouseX, mouseY) -> {
                     click(CrystalMultiplierMenu.BUTTON_STOCK_START_DOWN);
                     return true;
                 }));
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 116, 72, 12, 12,
+        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 66, 72, 10, 10,
                 Component.literal("+"), (element, mouseX, mouseY) -> {
                     click(CrystalMultiplierMenu.BUTTON_STOCK_START_UP);
                     return true;
@@ -87,10 +87,10 @@ public class CrystalMultiplierScreen extends GuiConfigurableTile<CrystalMultipli
         this.renderTitleText(guiGraphics);
         this.renderInventoryText(guiGraphics);
         if (this.tile.isStockStopEnabled()) {
-            guiGraphics.drawString(this.font, Component.translatable("crystal_multiplier.gui.stock_stop_threshold",
-                    this.tile.getStockStopThreshold()), 22, 60, 0x404040, false);
-            guiGraphics.drawString(this.font, Component.translatable("crystal_multiplier.gui.stock_start_threshold",
-                    this.tile.getStockStartThreshold()), 22, 74, 0x404040, false);
+            guiGraphics.drawString(this.font, Component.translatable("crystal_multiplier.gui.stock_stop_short",
+                    this.tile.getStockStopThreshold()), 18, 61, 0x404040, false);
+            guiGraphics.drawString(this.font, Component.translatable("crystal_multiplier.gui.stock_start_short",
+                    this.tile.getStockStartThreshold()), 18, 73, 0x404040, false);
         }
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }

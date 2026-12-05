@@ -86,5 +86,7 @@
   "crystal_multiplier.gui.stock_control.on": "Stock control: ON (pause at the stop threshold, resume at the start threshold)",
   "crystal_multiplier.gui.stock_control.off": "Stock control: OFF (this machine ignores the stock limits)",
   "crystal_multiplier.gui.stock_stop_threshold": "Stock stop ≥ %s",
-  "crystal_multiplier.gui.stock_start_threshold": "Stock start ≤ %s"
+  "crystal_multiplier.gui.stock_start_threshold": "Stock start ≤ %s",
+  "crystal_multiplier.gui.stock_stop_short": "stop ≥ %s",
+  "crystal_multiplier.gui.stock_start_short": "start ≤ %s"
 }

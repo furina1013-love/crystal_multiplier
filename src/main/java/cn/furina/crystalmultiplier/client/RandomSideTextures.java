@@ -50,7 +50,6 @@ import org.slf4j.Logger;
  * {@code ModelResourceLocation.equals} also compares the variant, so looking a model up with a plain
  * {@code ResourceLocation} silently returns nothing.</p>
  */
-@Mod.EventBusSubscriber(modid = "crystal_multiplier", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class RandomSideTextures {
 
     private static final Logger LOGGER = LogUtils.getLogger();
