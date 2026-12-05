@@ -3,6 +3,12 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 1.19.5 — 2026-12-05
+
+**贴图包装异常兜底**：模型烘焙里的贴图包装逻辑加了 try/catch 与 ERROR 日志。之前的实现若在中途抛异常
+（比如模型表结构差异），事件会被静默中断、客户端 dump 也不会生成——现在 `latest.log` 里会直接打印
+`could not wrap the machine models ...` 和完整堆栈。
+
 ## 1.19.4 — 2026-12-05
 
 **JEI 处理机页面直接套用 Mek 的坐标**：按 Mekanism 的 ItemStackToItemStack 配方页布局重排——

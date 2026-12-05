@@ -87,6 +87,15 @@ public final class RandomSideTextures {
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
+        try {
+            applyBake(event);
+        } catch (Throwable throwable) {
+            // A failure here only costs the random side textures: never let it escape the event bus.
+            LOGGER.error("crystal_multiplier: could not wrap the machine models for the random side textures", throwable);
+        }
+    }
+
+    private static void applyBake(ModelEvent.ModifyBakingResult event) {
         // The baked map is keyed by ModelResourceLocation, not by a plain ResourceLocation, so a
         // direct get("crystal_multiplier:block/x") never matches. On 1.20.1 that class still extends
         // ResourceLocation, so keys can be read as one - but they must not be *cast* through the map

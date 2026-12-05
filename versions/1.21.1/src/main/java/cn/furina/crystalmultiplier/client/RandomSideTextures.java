@@ -88,6 +88,15 @@ public final class RandomSideTextures {
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
+        try {
+            applyBake(event);
+        } catch (Throwable throwable) {
+            // A failure here only costs the random side textures: never let it escape the event bus.
+            LOGGER.error("crystal_multiplier: could not wrap the machine models for the random side textures", throwable);
+        }
+    }
+
+    private static void applyBake(ModelEvent.ModifyBakingResult event) {
         // 1.21.1 keys are ModelResourceLocation records (id + variant), NOT ResourceLocation
         // subclasses, so neither a plain get(...) nor a cast to ResourceLocation can work here.
         Map<Object, BakedModel> models = (Map<Object, BakedModel>) (Map) event.getModels();
