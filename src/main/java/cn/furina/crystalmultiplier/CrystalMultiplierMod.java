@@ -194,7 +194,9 @@ public class CrystalMultiplierMod {
                 .icon(() -> TIER_BLOCKS.get(tiers.length - 1).getItemStack())
                 .displayItems((params, output) -> {
                     TIER_BLOCKS.forEach(block -> output.accept(block.getItemStack()));
-                    output.accept(processingBlock.getItemStack());
+                    for (BlockRegistryObject<ProcessingMachineBlock, BlockItem> block : PROCESSING_BLOCKS) {
+                        output.accept(block);
+                    }
                 })
                 .build());
     }

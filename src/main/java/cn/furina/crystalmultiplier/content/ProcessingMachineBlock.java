@@ -21,12 +21,12 @@ public class ProcessingMachineBlock extends BlockTile<ProcessingMachineBlockEnti
     private final CrystalTier tier;
 
     public ProcessingMachineBlock(BlockTypeTile<ProcessingMachineBlockEntity> type, CrystalTier tier) {
-        this.tier = tier;
         super(type, properties -> properties
                 .mapColor(MapColor.METAL)
                 .strength(3.5F, 6.0F)
                 .sound(SoundType.METAL)
                 .requiresCorrectToolForDrops());
+        this.tier = tier;
     }
 
     /* ------------------------------------------------------------- comparator */
