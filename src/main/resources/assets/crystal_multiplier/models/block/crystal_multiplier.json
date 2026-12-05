@@ -1,5 +1,5 @@
 {
-  "parent": "mekanism:block/machine",
+  "parent": "crystal_multiplier:block/machine_base",
   "textures": {
     "sides": "crystal_multiplier:block/machine/basic_front",
     "up": "crystal_multiplier:block/machine/basic_front",
