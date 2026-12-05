@@ -146,7 +146,7 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
         for (Recipe<?> recipe : all) {
             String id = recipe.getId().toString();
             if (id.contains("processing_machine")) {
-                CrystalMultiplierDebug.line("- " + id + " -> " + recipe.getResultItem(this.recipeManager.registryAccess()));
+                CrystalMultiplierDebug.line("- " + id + " (" + recipe.getClass().getSimpleName() + ")");
             }
         }
         CrystalMultiplierDebug.flush();
