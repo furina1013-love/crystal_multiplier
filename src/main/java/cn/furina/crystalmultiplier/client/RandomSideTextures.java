@@ -107,11 +107,11 @@ public final class RandomSideTextures {
             if (id == null || !MOD_ID.equals(id.getNamespace())) {
                 continue;
             }
+            // Baked block models are keyed by the block id (crystal_multiplier:crystal_multiplier,
+            // #facing=north,active=false); item models use block/<name>. Accept both shapes.
             String path = id.getPath();
-            if (!path.startsWith("block/")) {
-                continue;
-            }
-            if (isTierModel(path.substring("block/".length()))) {
+            String name = path.startsWith("block/") ? path.substring("block/".length()) : path;
+            if (isTierModel(name)) {
                 targets.add(key);
             }
         }
