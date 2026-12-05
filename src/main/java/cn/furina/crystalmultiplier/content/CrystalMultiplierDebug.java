@@ -55,14 +55,18 @@ public final class CrystalMultiplierDebug {
     /** Starts a new report, truncating the previous one. Call once per reload / client model bake. */
     /** Client side variant: a separate file, so a server reload cannot erase the texture dump. */
     public static synchronized void resetClient(String trigger) {
-        targetFile = CLIENT_FILE_NAME;
-        reset(trigger);
+        resetTo(trigger, CLIENT_FILE_NAME);
     }
 
     public static synchronized void reset(String trigger) {
+        resetTo(trigger, FILE_NAME);
+    }
+
+    private static synchronized void resetTo(String trigger, String file) {
         if (!enabled()) {
             return;
         }
+        targetFile = file;
         BUFFER.clear();
         started = true;
         BUFFER.add("# crystal_multiplier debug dump");
