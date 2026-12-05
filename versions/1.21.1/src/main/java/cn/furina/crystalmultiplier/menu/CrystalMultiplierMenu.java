@@ -28,9 +28,8 @@ public class CrystalMultiplierMenu extends MekanismTileContainer<CrystalMultipli
     public static final int BUTTON_TOGGLE_STOCK_STOP = 2;
     public static final int BUTTON_STOCK_STOP_UP = 3;
     public static final int BUTTON_STOCK_STOP_DOWN = 4;
-    public static final int BUTTON_TOGGLE_STOCK_START = 5;
-    public static final int BUTTON_STOCK_START_UP = 6;
-    public static final int BUTTON_STOCK_START_DOWN = 7;
+    public static final int BUTTON_STOCK_START_UP = 5;
+    public static final int BUTTON_STOCK_START_DOWN = 6;
 
     /**
      * Server side handler for the GUI buttons. The AE switch sends the vanilla container button
@@ -52,10 +51,6 @@ public class CrystalMultiplierMenu extends MekanismTileContainer<CrystalMultipli
         }
         if (id == BUTTON_STOCK_STOP_DOWN) {
             this.tile.setStockStopThreshold(this.tile.getStockStopThreshold() - step());
-            return true;
-        }
-        if (id == BUTTON_TOGGLE_STOCK_START) {
-            this.tile.setStockStartEnabled(!this.tile.isStockStartEnabled());
             return true;
         }
         if (id == BUTTON_STOCK_START_UP) {

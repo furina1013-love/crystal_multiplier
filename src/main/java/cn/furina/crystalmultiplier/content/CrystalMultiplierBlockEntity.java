@@ -95,6 +95,8 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     /** Per-machine stock control: only start crafting at or below {@code stockStartThreshold}. */
     private boolean stockStartEnabled = true;
     private int stockStartThreshold = 500;
+    /** Runtime hysteresis state: true while the stock control holds the machine paused. */
+    private boolean stockPaused;
     /** Last AE2 side that accepted output; a runtime hint only, never serialised. */
     private Direction aeSideHint;
     /** Game time of the last eject chime, so the sound keeps a minimum distance (not serialised). */
@@ -524,21 +526,23 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     }
 
     private boolean stockGateAllows(ItemStack result) {
-        if (!this.stockStopEnabled && !this.stockStartEnabled) {
+        // One switch, two thresholds and a small hysteresis state: pause once the stock reaches the
+        // stop threshold, resume only after it dropped to the start threshold.
+        if (!this.stockStopEnabled) {
             return true;
         }
         appeng.api.networking.IGrid grid = Ae2Compat.network(this);
         if (grid == null) {
+            this.stockPaused = false;
             return true;
         }
         long stored = Ae2Compat.storedAmount(this, result);
-        if (this.stockStopEnabled && stored >= this.stockStopThreshold) {
-            return false;
+        if (stored >= this.stockStopThreshold) {
+            this.stockPaused = true;
+        } else if (stored <= this.stockStartThreshold) {
+            this.stockPaused = false;
         }
-        if (this.stockStartEnabled && stored > this.stockStartThreshold) {
-            return false;
-        }
-        return true;
+        return !this.stockPaused;
     }
 
     private boolean canAccept(ItemStack result, int amount) {

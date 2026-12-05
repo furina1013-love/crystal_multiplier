@@ -81,5 +81,10 @@
   "block.crystal_multiplier.processing_machine": "Processing Machine",
   "jei.crystal_multiplier.processing": "Processing Machine",
   "crystal_multiplier.configuration.machine.debugMode": "Debug mode",
-  "crystal_multiplier.configuration.machine.debugMode.tooltip": "When on, every data pack reload (and every client model bake) writes the dynamic side texture state, the adapted recipe sources and the full tag list of every adapted output into config/crystal_multiplier-debug.txt. Off by default."
+  "crystal_multiplier.configuration.machine.debugMode.tooltip": "When on, every data pack reload (and every client model bake) writes the dynamic side texture state, the adapted recipe sources and the full tag list of every adapted output into config/crystal_multiplier-debug.txt. Off by default.",
+  "crystal_multiplier.gui.stock_control": "Stock control: %s",
+  "crystal_multiplier.gui.stock_control.on": "Stock control: ON (pause at the stop threshold, resume at the start threshold)",
+  "crystal_multiplier.gui.stock_control.off": "Stock control: OFF (this machine ignores the stock limits)",
+  "crystal_multiplier.gui.stock_stop_threshold": "Stock stop ≥ %s",
+  "crystal_multiplier.gui.stock_start_threshold": "Stock start ≤ %s"
 }

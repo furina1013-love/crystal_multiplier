@@ -17,23 +17,23 @@
       ],
       "faces": {
         "down": {
-          "texture": "#down"
+          "texture": "#sides"
         },
         "up": {
-          "texture": "#up",
+          "texture": "#sides",
           "rotation": 180
         },
         "north": {
           "texture": "#front"
         },
         "south": {
-          "texture": "#south"
+          "texture": "#sides"
         },
         "west": {
-          "texture": "#west"
+          "texture": "#sides"
         },
         "east": {
-          "texture": "#east"
+          "texture": "#sides"
         }
       }
     }

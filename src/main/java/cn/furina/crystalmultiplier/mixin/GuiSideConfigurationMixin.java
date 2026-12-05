@@ -39,9 +39,7 @@ public abstract class GuiSideConfigurationMixin {
             ((CrystalChildAdder) (Object) this).crystal$addChild(
                     new MachineToggleButton(gui, 136, 24, machine, MachineToggleButton.Kind.AE_OUTPUT));
             ((CrystalChildAdder) (Object) this).crystal$addChild(
-                    new MachineToggleButton(gui, 136, 42, machine, MachineToggleButton.Kind.STOCK_STOP));
-            ((CrystalChildAdder) (Object) this).crystal$addChild(
-                    new MachineToggleButton(gui, 136, 60, machine, MachineToggleButton.Kind.STOCK_START));
+                    new MachineToggleButton(gui, 136, 42, machine, MachineToggleButton.Kind.STOCK));
         } catch (Throwable t) {
             LOGGER.warn("crystal_multiplier: could not add the per-machine buttons", t);
         }

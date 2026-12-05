@@ -4,26 +4,27 @@ import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
 import cn.furina.crystalmultiplier.menu.CrystalMultiplierMenu;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.button.MekanismButton;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /**
- * A small per-machine toggle button shown in the machine's side configuration window (1.21.1 flavour).
- * Created by the side configuration mixin; the state comes from the container trackers, clicks go
- * through the vanilla container button packet, so no custom packets are needed.
+ * A small per-machine switch in the side configuration window of the crystal multiplier.
+ *
+ * <p>No text is drawn on the button itself: hovering it explains the function and the current
+ * state. Two switches exist - AE output and the stock control. Clicks go through the vanilla
+ * container button packet, so no custom network channel is needed.</p>
  */
 public class MachineToggleButton extends MekanismButton {
 
+    /** Which switch this button controls. */
     public enum Kind {
-        AE_OUTPUT("AE"),
-        STOCK_STOP("停"),
-        STOCK_START("启");
+        AE_OUTPUT("crystal_multiplier.gui.ae_output"),
+        STOCK("crystal_multiplier.gui.stock_control");
 
-        public final String label;
+        public final String tooltipKey;
 
-        Kind(String label) {
-            this.label = label;
+        Kind(String tooltipKey) {
+            this.tooltipKey = tooltipKey;
         }
     }
 
@@ -32,7 +33,7 @@ public class MachineToggleButton extends MekanismButton {
     private boolean lastState;
 
     public MachineToggleButton(IGuiWrapper gui, int x, int y, CrystalMultiplierBlockEntity tile, Kind kind) {
-        super(gui, x, y, 14, 14, Component.literal(kind.label), (element, mouseX, mouseY) -> {
+        super(gui, x, y, 14, 14, Component.empty(), (element, mouseX, mouseY) -> {
             sendToggle(kind);
             return true;
         });
@@ -40,14 +41,18 @@ public class MachineToggleButton extends MekanismButton {
         this.kind = kind;
         this.lastState = readState(tile, kind);
         this.setTooltip(this.stateKey());
-        this.updateLabel();
+    }
+
+    private mekanism.api.text.ILangEntry stateKey() {
+        boolean on = this.tile != null && readState(this.tile, this.kind);
+        String key = this.kind.tooltipKey + (on ? ".on" : ".off");
+        return () -> key;
     }
 
     private static boolean readState(CrystalMultiplierBlockEntity tile, Kind kind) {
         return switch (kind) {
             case AE_OUTPUT -> tile.isAeOutputEnabled();
-            case STOCK_STOP -> tile.isStockStopEnabled();
-            case STOCK_START -> tile.isStockStartEnabled();
+            case STOCK -> tile.isStockStopEnabled();
         };
     }
 
@@ -59,17 +64,10 @@ public class MachineToggleButton extends MekanismButton {
         if (minecraft.player.containerMenu instanceof CrystalMultiplierMenu menu) {
             int id = switch (kind) {
                 case AE_OUTPUT -> CrystalMultiplierMenu.BUTTON_TOGGLE_AE_OUTPUT;
-                case STOCK_STOP -> CrystalMultiplierMenu.BUTTON_TOGGLE_STOCK_STOP;
-                case STOCK_START -> CrystalMultiplierMenu.BUTTON_TOGGLE_STOCK_START;
+                case STOCK -> CrystalMultiplierMenu.BUTTON_TOGGLE_STOCK_STOP;
             };
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
         }
-    }
-
-    private mekanism.api.text.ILangEntry stateKey() {
-        boolean on = this.tile != null && readState(this.tile, this.kind);
-        String key = on ? "crystal_multiplier.gui.stock_toggle.on" : "crystal_multiplier.gui.stock_toggle.off";
-        return () -> key;
     }
 
     @Override
@@ -78,12 +76,7 @@ public class MachineToggleButton extends MekanismButton {
         boolean state = this.tile != null && readState(this.tile, this.kind);
         if (state != this.lastState) {
             this.lastState = state;
-            this.updateLabel();
+            this.setTooltip(this.stateKey());
         }
-    }
-
-    private void updateLabel() {
-        boolean on = readState(this.tile, this.kind);
-        this.setMessage(Component.literal(on ? this.kind.label + "+" : this.kind.label));
     }
 }
