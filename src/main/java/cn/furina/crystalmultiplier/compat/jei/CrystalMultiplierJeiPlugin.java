@@ -7,6 +7,7 @@ import cn.furina.crystalmultiplier.content.ProcessingRecipe;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
+import org.slf4j.Logger;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
