@@ -139,6 +139,14 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
                         + "  input=" + input);
             }
         }
+        CrystalMultiplierDebug.section("machine crafting recipes");
+        for (RecipeHolder<?> holder : all) {
+            Recipe<?> recipe = holder.value();
+            String id = recipe.getId().toString();
+            if (id.contains("processing_machine")) {
+                CrystalMultiplierDebug.line("- " + id + " -> " + recipe.getResultItem(this.recipeManager.registryAccess()));
+            }
+        }
         CrystalMultiplierDebug.flush();
     }
 
