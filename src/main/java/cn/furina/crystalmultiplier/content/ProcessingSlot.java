@@ -1,6 +1,7 @@
 package cn.furina.crystalmultiplier.content;
 
 import java.util.function.IntSupplier;
+import java.util.function.Predicate;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -29,9 +30,16 @@ public class ProcessingSlot extends BasicInventorySlot {
 
     private final IntSupplier capacity;
     private final boolean output;
+    /** Recipe/space filter of an input slot; {@code null} means "anything goes". */
+    @Nullable
+    private final Predicate<ItemStack> filter;
+    /** Called when something is put in from outside (player or pipe), used for the auto split. */
+    @Nullable
+    private final Runnable onExternalChange;
     private int extra;
 
-    private ProcessingSlot(IntSupplier capacity, boolean output, @Nullable IContentsListener listener, int x, int y) {
+    private ProcessingSlot(IntSupplier capacity, boolean output, @Nullable Predicate<ItemStack> filter,
+                           @Nullable Runnable onExternalChange, @Nullable IContentsListener listener, int x, int y) {
         super(MAX_VISIBLE,
                 output ? BasicInventorySlot.alwaysTrueBi : BasicInventorySlot.notExternal,
                 output ? (stack, type) -> false : BasicInventorySlot.alwaysTrueBi,
@@ -39,19 +47,22 @@ public class ProcessingSlot extends BasicInventorySlot {
                 listener, x, y);
         this.capacity = capacity;
         this.output = output;
+        this.filter = filter;
+        this.onExternalChange = onExternalChange;
         // The slot handles its own limits: getLimit is a byte safe view, capacity is the real limit.
         this.obeyStackLimit = false;
         this.setSlotType(output ? ContainerSlotType.OUTPUT : ContainerSlotType.INPUT);
     }
 
-    public static ProcessingSlot input(java.util.function.IntSupplier capacity, @Nullable IContentsListener listener,
+    public static ProcessingSlot input(IntSupplier capacity, @Nullable Predicate<ItemStack> filter,
+                                       @Nullable Runnable onExternalChange, @Nullable IContentsListener listener,
                                        int x, int y) {
-        return new ProcessingSlot(capacity, false, listener, x, y);
+        return new ProcessingSlot(capacity, false, filter, onExternalChange, listener, x, y);
     }
 
-    public static ProcessingSlot output(java.util.function.IntSupplier capacity, @Nullable IContentsListener listener,
+    public static ProcessingSlot output(IntSupplier capacity, @Nullable IContentsListener listener,
                                         int x, int y) {
-        return new ProcessingSlot(capacity, true, listener, x, y);
+        return new ProcessingSlot(capacity, true, null, null, listener, x, y);
     }
 
     public boolean isOutput() {
@@ -61,7 +72,9 @@ public class ProcessingSlot extends BasicInventorySlot {
     @Override
     public boolean isItemValid(ItemStack stack) {
         // Output slots are filled by the machine through insertInternal, never by players or pipes.
-        return !this.output && super.isItemValid(stack);
+        // Input slots only take items this machine has a recipe for and can currently output,
+        // which is also what makes the machine "block" instead of swallowing unusable items.
+        return !this.output && (this.filter == null || this.filter.test(stack)) && super.isItemValid(stack);
     }
 
     /** Total amount stored in this slot: the visible ItemStack plus the hidden overflow. */
@@ -111,7 +124,15 @@ public class ProcessingSlot extends BasicInventorySlot {
     @Override
     public ItemStack insertItem(ItemStack stack, Action action, AutomationType automationType) {
         // Output slots are filled by the machine itself through insertInternal.
-        return this.output ? stack : this.insert(stack, action);
+        if (this.output) {
+            return stack;
+        }
+        int before = this.getStoredCount();
+        ItemStack remainder = this.insert(stack, action);
+        if (action.execute() && this.getStoredCount() != before && this.onExternalChange != null) {
+            this.onExternalChange.run();
+        }
+        return remainder;
     }
 
     /** Machine internal insertion, allowed for output slots as well. */
@@ -164,9 +185,13 @@ public class ProcessingSlot extends BasicInventorySlot {
             return;
         }
         if (!this.isItemValid(stack)) {
-            throw new RuntimeException("Invalid stack for processing slot: " + stack);
+            // Never throw here: a stricter input filter must not turn a click into a crash.
+            return;
         }
         this.write(stack, stack.getCount());
+        if (this.onExternalChange != null) {
+            this.onExternalChange.run();
+        }
     }
 
     @Override

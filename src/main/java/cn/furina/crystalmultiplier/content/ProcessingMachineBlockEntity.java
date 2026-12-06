@@ -212,6 +212,103 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         this.aeSideHint = side;
     }
 
+
+    /* ------------------------------------------------------ input filter / split */
+
+    /** Set when a player or a pipe put something into an input slot; the split runs next tick. */
+    private boolean sortPending;
+    private boolean sorting;
+
+    private void markSortPending() {
+        if (!this.sorting) {
+            this.sortPending = true;
+        }
+    }
+
+    /**
+     * Input filter, exactly like a Mekanism factory: only items this machine has a recipe for, and
+     * only while the product can still leave the machine. That is what makes the machine block
+     * unusable items instead of swallowing them.
+     */
+    private boolean canInsertInput(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        if (this.level == null) {
+            return true;
+        }
+        ProcessingRecipe recipe = this.findRecipe(stack);
+        if (recipe == null) {
+            return false;
+        }
+        ItemStack result = recipe.getResultItem(this.level.registryAccess());
+        int amount = Math.max(1, result.getCount());
+        for (ProcessingSlot slot : this.getOutputSlots()) {
+            if (slot.insertInternal(result.copyWithCount(amount), Action.SIMULATE).isEmpty()) {
+                return true;
+            }
+        }
+        return Ae2Compat.insert(this, result, amount, true) >= amount;
+    }
+
+    /**
+     * Splits every input item evenly over the columns, like Mekanism's factory sorting. The plan is
+     * computed first and only applied when all items fit, so a full machine never loses anything.
+     */
+    private void sortInputs() {
+        if (this.sorting || this.inputSlots == null || this.inputSlots.isEmpty()) {
+            return;
+        }
+        java.util.Map<net.minecraft.world.item.Item, Integer> totals = new java.util.LinkedHashMap<>();
+        java.util.Map<net.minecraft.world.item.Item, ItemStack> prototypes = new java.util.LinkedHashMap<>();
+        for (ProcessingSlot slot : this.inputSlots) {
+            if (slot.isEmpty()) {
+                continue;
+            }
+            ItemStack stack = slot.getStack();
+            totals.merge(stack.getItem(), slot.getStoredCount(), Integer::sum);
+            prototypes.putIfAbsent(stack.getItem(), stack.copyWithCount(1));
+        }
+        if (totals.isEmpty()) {
+            return;
+        }
+        int columns = Math.min(this.getColumnCount(), this.inputSlots.size());
+        java.util.List<Integer> targets = new java.util.ArrayList<>();
+        java.util.List<ItemStack> amounts = new java.util.ArrayList<>();
+        int next = 0;
+        for (java.util.Map.Entry<net.minecraft.world.item.Item, Integer> entry : totals.entrySet()) {
+            int remaining = entry.getValue();
+            int freeSlots = columns - next;
+            if (freeSlots <= 0) {
+                return;
+            }
+            int capacity = Math.max(1, this.inputSlots.get(next).getCapacity());
+            int needed = Math.min(freeSlots, Math.max(1, (remaining + capacity - 1) / capacity));
+            if ((long) needed * capacity < remaining) {
+                return;
+            }
+            int left = remaining;
+            for (int i = 0; i < needed && left > 0; i++) {
+                int share = Math.min(left / (needed - i), capacity);
+                targets.add(next + i);
+                amounts.add(prototypes.get(entry.getKey()).copyWithCount(share));
+                left -= share;
+            }
+            next += needed;
+        }
+        this.sorting = true;
+        try {
+            for (ProcessingSlot slot : this.inputSlots) {
+                slot.setStack(ItemStack.EMPTY);
+            }
+            for (int i = 0; i < targets.size(); i++) {
+                this.inputSlots.get(targets.get(i)).insertInternal(amounts.get(i), Action.EXECUTE);
+            }
+        } finally {
+            this.sorting = false;
+        }
+    }
+
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
@@ -224,7 +321,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         // All inputs first, then all outputs: the container order must match getMachineSlots(),
         // which the GUI uses to map a menu slot back to its stored count.
         for (int i = 0; i < columns; i++) {
-            ProcessingSlot input = ProcessingSlot.input(() -> tier.getOutputStackLimit(), listener, firstX + i * step, INPUT_SLOT_Y);
+            ProcessingSlot input = ProcessingSlot.input(() -> tier.getOutputStackLimit(),
+                    this::canInsertInput, this::markSortPending, listener, firstX + i * step, INPUT_SLOT_Y);
             this.inputSlots.add(input);
             builder.addSlot(input);
         }
@@ -376,6 +474,10 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         }
         if (this.configComponent == null) {
             this.setupComponents();
+        }
+        if (this.sortPending) {
+            this.sortPending = false;
+            this.sortInputs();
         }
         boolean canFunction = MekanismUtils.canFunction(this);
         boolean working = false;

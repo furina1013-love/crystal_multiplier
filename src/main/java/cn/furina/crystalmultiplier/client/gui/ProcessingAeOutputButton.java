@@ -22,7 +22,7 @@ public class ProcessingAeOutputButton extends MekanismButton {
     private final ProcessingMachineBlockEntity tile;
 
     public ProcessingAeOutputButton(IGuiWrapper gui, int x, int y, ProcessingMachineBlockEntity tile) {
-        super(gui, x, y, 14, 14, Component.literal("AE"), () -> sendToggle(), (element, graphics, mouseX, mouseY) ->
+        super(gui, x, y, 14, 14, Component.empty(), () -> sendToggle(), (element, graphics, mouseX, mouseY) ->
                 element.displayTooltips(graphics, mouseX, mouseY,
                         Component.translatable("crystal_multiplier.gui.ae_output",
                                 Component.translatable(tile.isAeOutputEnabled() ? "options.on" : "options.off")
@@ -48,7 +48,8 @@ public class ProcessingAeOutputButton extends MekanismButton {
     }
 
     private void updateLabel() {
-        this.setMessage(Component.literal(this.tile != null && this.tile.isAeOutputEnabled() ? "AE+" : "AE"));
+        // No text: the button is 14x14 pixels, a label would spill over the window frame.
+        this.setMessage(Component.empty());
     }
 
     /** Kept so a future render pass can draw the state without re-creating the widget. */

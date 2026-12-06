@@ -35,6 +35,8 @@ public class ProcessingMachineScreen extends GuiConfigurableTile<ProcessingMachi
         this.imageWidth = 176;
         this.imageHeight = 166;
         this.titleLabelY = 4;
+        // Same label row as Mekanism's factories: the output row ends at y=75.
+        this.inventoryLabelY = 75;
     }
 
     @Override
