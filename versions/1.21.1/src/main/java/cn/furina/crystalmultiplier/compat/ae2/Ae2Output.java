@@ -10,7 +10,6 @@ import appeng.api.networking.storage.IStorageService;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.storage.MEStorage;
 import cn.furina.crystalmultiplier.content.AeOutputCapable;
-import cn.furina.crystalmultiplier.content.ProcessingSlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -89,8 +88,7 @@ final class Ae2Output {
             if (key == null) {
                 continue;
             }
-            // A processing slot keeps its overflow outside the ItemStack, a plain slot does not.
-            int stored = output instanceof ProcessingSlot processing ? processing.getStoredCount() : stack.getCount();
+            int stored = stack.getCount();
             long accepted = storage.insert(key, stored, Actionable.MODULATE, SOURCE);
             if (accepted > 0L) {
                 int moved = machine.aeShrinkStored((int) Math.min(accepted, Integer.MAX_VALUE));

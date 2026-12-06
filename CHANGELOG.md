@@ -3,6 +3,23 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 2.0.5 — 2026-12-06
+
+**槽位改用 Mekanism 官方实现，删掉自定义槽位类。**
+
+- 输入/输出槽现在是 `mekanism.common.inventory.slot.InputInventorySlot` 与
+  `OutputInventorySlot`（Mek 工厂用的就是它们），不再是本模组自己写的 `ProcessingSlot`。
+  管道/漏斗的插入规则、`getLimit`、槽位类型、内部插入语义全部由 Mek 提供。
+- 输入过滤仍走 Mek 的 `InputInventorySlot#at(isItemValid, canInsert, ...)`：只有「有配方且产物
+  放得下」的物品能进；产物满时机器阻塞。
+- 自动平分逻辑不变（Mek 的 `sortInventory` 是 private，无法直接调用，按同样规则实现）。
+- 去掉隐藏溢出的相关代码（槽位现在和原版工厂一样，一格 64 个），GUI 里的数量角标随之移除。
+
+**为什么不能直接继承 Mek 的 `TileEntityFactory`**：该基类要求 `getRecipeType()` 返回
+`MekanismRecipeType`，而它是 Mekanism 内部注册的具体类（`RecipeTypeDeferredRegister` 注册），
+第三方无法为自己的配方类型创建；所以工厂基类只能处理 Mek 自己的配方。槽位、插入规则、
+排序算法这些能复用的部分已经全部复用。
+
 ## 2.0.4 — 2026-12-06
 
 **处理机细节对齐原版工厂。**

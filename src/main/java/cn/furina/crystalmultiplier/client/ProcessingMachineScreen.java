@@ -2,7 +2,6 @@ package cn.furina.crystalmultiplier.client;
 
 import cn.furina.crystalmultiplier.content.CrystalTier;
 import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
-import cn.furina.crystalmultiplier.content.ProcessingSlot;
 import cn.furina.crystalmultiplier.menu.ProcessingMachineMenu;
 import java.util.List;
 import mekanism.client.gui.GuiConfigurableTile;
@@ -65,38 +64,4 @@ public class ProcessingMachineScreen extends GuiConfigurableTile<ProcessingMachi
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 
-    @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        super.renderLabels(guiGraphics, mouseX, mouseY);
-        List<ProcessingSlot> machineSlots = this.menu.getMachineSlots();
-        int start = this.menu.getMachineSlotStart();
-        for (int i = 0; i < machineSlots.size(); i++) {
-            ProcessingSlot machineSlot = machineSlots.get(i);
-            int stored = machineSlot.getStoredCount();
-            int visible = machineSlot.getStack().getCount();
-            if (stored > visible && visible > 0) {
-                String text = Integer.toString(stored);
-                Slot slot = this.menu.slots.get(start + i);
-                guiGraphics.drawString(this.font, text, slot.x + 17 - this.font.width(text), slot.y + 9, 0xFFFFFF, true);
-            }
-        }
-    }
-
-    @Override
-    protected java.util.List<Component> getTooltipFromContainerItem(ItemStack stack) {
-        List<Component> tooltip = super.getTooltipFromContainerItem(stack);
-        Slot hovered = this.hoveredSlot;
-        if (hovered != null) {
-            int machineIndex = this.menu.slots.indexOf(hovered) - this.menu.getMachineSlotStart();
-            if (machineIndex >= 0 && machineIndex < this.menu.getMachineSlots().size()) {
-                int stored = this.menu.getStoredCount(machineIndex);
-                int capacity = this.menu.getSlotCapacity(machineIndex);
-                String key = machineIndex < this.menu.getMachineSlots().size() / 2
-                        ? "gui.crystal_multiplier.processing_input_stored"
-                        : "gui.crystal_multiplier.stored";
-                tooltip.add(Component.translatable(key, stored, capacity).withStyle(ChatFormatting.GRAY));
-            }
-        }
-        return tooltip;
-    }
 }

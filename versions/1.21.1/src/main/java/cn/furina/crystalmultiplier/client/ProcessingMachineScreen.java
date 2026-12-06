@@ -2,7 +2,6 @@ package cn.furina.crystalmultiplier.client;
 
 import cn.furina.crystalmultiplier.content.CrystalTier;
 import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
-import cn.furina.crystalmultiplier.content.ProcessingSlot;
 import cn.furina.crystalmultiplier.menu.ProcessingMachineMenu;
 import java.util.List;
 import mekanism.client.gui.GuiConfigurableTile;
@@ -61,45 +60,4 @@ public class ProcessingMachineScreen extends GuiConfigurableTile<ProcessingMachi
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 
-    @Override
-    protected void renderLabels(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        super.renderLabels(guiGraphics, mouseX, mouseY);
-        // The visible stack only carries up to one stack worth of items, so the real amount is
-        // printed into the corner of every occupied slot.
-        List<ProcessingSlot> machineSlots = this.menu.getMachineSlots();
-        int start = this.menu.getMachineSlotStart();
-        if (start < 0) {
-            return;
-        }
-        for (int i = 0; i < machineSlots.size(); i++) {
-            ProcessingSlot machineSlot = machineSlots.get(i);
-            int stored = machineSlot.getStoredCount();
-            int visible = machineSlot.getStack().getCount();
-            if (stored > visible && visible > 0) {
-                String text = Integer.toString(stored);
-                Slot slot = this.menu.slots.get(start + i);
-                guiGraphics.drawString(this.font, text, slot.x + 17 - this.font.width(text), slot.y + 9, 0xFFFFFF, true);
-            }
-        }
-    }
-
-    @Override
-    protected @NotNull List<Component> getTooltipFromContainerItem(@NotNull ItemStack stack) {
-        // Copied before appending: the vanilla list is not guaranteed to be mutable.
-        List<Component> tooltip = new java.util.ArrayList<>(super.getTooltipFromContainerItem(stack));
-        Slot hovered = this.hoveredSlot;
-        if (hovered == null) {
-            return tooltip;
-        }
-        int machineIndex = this.menu.slots.indexOf(hovered) - this.menu.getMachineSlotStart();
-        if (machineIndex >= 0 && machineIndex < this.menu.getMachineSlots().size()) {
-            int stored = this.menu.getStoredCount(machineIndex);
-            int capacity = this.menu.getSlotCapacity(machineIndex);
-            String key = machineIndex < this.menu.getMachineSlots().size() / 2
-                    ? "gui.crystal_multiplier.processing_input_stored"
-                    : "gui.crystal_multiplier.stored";
-            tooltip.add(Component.translatable(key, stored, capacity).withStyle(ChatFormatting.GRAY));
-        }
-        return tooltip;
-    }
 }

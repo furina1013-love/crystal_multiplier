@@ -2,7 +2,7 @@ package cn.furina.crystalmultiplier.menu;
 
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
-import cn.furina.crystalmultiplier.content.ProcessingSlot;
+import mekanism.common.inventory.slot.BasicInventorySlot;
 import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -35,7 +35,7 @@ public class ProcessingMachineMenu extends MekanismTileContainer<ProcessingMachi
         return super.clickMenuButton(player, id);
     }
 
-    public List<ProcessingSlot> getMachineSlots() {
+    public List<BasicInventorySlot> getMachineSlots() {
         return this.tile.getMachineSlots();
     }
 
@@ -45,13 +45,12 @@ public class ProcessingMachineMenu extends MekanismTileContainer<ProcessingMachi
     }
 
     public int getStoredCount(int machineIndex) {
-        List<ProcessingSlot> machineSlots = this.getMachineSlots();
-        return machineIndex >= 0 && machineIndex < machineSlots.size() ? machineSlots.get(machineIndex).getStoredCount() : 0;
+        List<BasicInventorySlot> machineSlots = this.getMachineSlots();
+        return machineIndex >= 0 && machineIndex < machineSlots.size() ? machineSlots.get(machineIndex).getStack().getCount() : 0;
     }
 
     public int getSlotCapacity(int machineIndex) {
-        List<ProcessingSlot> machineSlots = this.getMachineSlots();
-        return machineIndex >= 0 && machineIndex < machineSlots.size() ? machineSlots.get(machineIndex).getCapacity() : 0;
+        return 64;
     }
 
     @Override
@@ -60,16 +59,15 @@ public class ProcessingMachineMenu extends MekanismTileContainer<ProcessingMachi
             return ItemStack.EMPTY;
         }
         int machineStart = this.getMachineSlotStart();
-        List<ProcessingSlot> machineSlots = this.getMachineSlots();
+        List<BasicInventorySlot> machineSlots = this.getMachineSlots();
         int machineIndex = index - machineStart;
         if (machineIndex >= 0 && machineIndex < machineSlots.size()) {
-            ProcessingSlot machineSlot = machineSlots.get(machineIndex);
+            BasicInventorySlot machineSlot = machineSlots.get(machineIndex);
             if (machineSlot.isEmpty()) {
                 return ItemStack.EMPTY;
             }
             return this.drainToPlayer(player, this.slots.get(index), machineSlot);
         }
-        // Player -> machine: Mekanism's slot implementation delegates to ProcessingSlot#insertItem.
         return super.m_7648_(player, index);
     }
 
@@ -77,29 +75,34 @@ public class ProcessingMachineMenu extends MekanismTileContainer<ProcessingMachi
      * Moves the whole stored amount into the player inventory in one shift click, so a slot with
      * hidden overflow is never drained in several steps.
      */
-    private ItemStack drainToPlayer(Player player, Slot containerSlot, ProcessingSlot machineSlot) {
-        ItemStack movedTotal = ItemStack.EMPTY;
-        int playerStart = this.slots.size() - 36;
-        while (!machineSlot.isEmpty()) {
-            ItemStack extracted = machineSlot.extractItem(ProcessingSlot.MAX_VISIBLE, Action.SIMULATE, AutomationType.MANUAL);
-            if (extracted.isEmpty()) {
-                break;
-            }
-            int before = extracted.getCount();
-            this.moveItemStackTo(extracted, playerStart, this.slots.size(), true);
-            int moved = before - extracted.getCount();
-            if (moved <= 0) {
-                break;
-            }
-            ItemStack moving = extracted.copyWithCount(moved);
-            machineSlot.extractItem(moved, Action.EXECUTE, AutomationType.MANUAL);
-            containerSlot.onTake(player, moving.copy());
-            if (movedTotal.isEmpty()) {
-                movedTotal = moving;
-            } else {
-                movedTotal.grow(moved);
-            }
+    /**
+     * Shift click out of a machine slot: everything goes to the player inventory in one go and
+     * whatever does not fit is put back, so a full inventory never loses items.
+     */
+    private ItemStack drainToPlayer(Player player, Slot containerSlot, BasicInventorySlot machineSlot) {
+        ItemStack stack = machineSlot.getStack();
+        if (stack.isEmpty()) {
+            return ItemStack.EMPTY;
         }
-        return movedTotal;
+        ItemStack moving = machineSlot.extractItem(stack.getCount(), Action.EXECUTE, AutomationType.MANUAL);
+        if (moving.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        int before = moving.getCount();
+        int playerStart = this.slots.size() - 36;
+        this.moveItemStackTo(moving, playerStart, this.slots.size(), true);
+        int moved = before - moving.getCount();
+        if (moved <= 0) {
+            machineSlot.insertItem(moving, Action.EXECUTE, AutomationType.INTERNAL);
+            return ItemStack.EMPTY;
+        }
+        if (!moving.isEmpty()) {
+            machineSlot.insertItem(moving, Action.EXECUTE, AutomationType.INTERNAL);
+        }
+        ItemStack movedStack = stack.copyWithCount(moved);
+        containerSlot.setChanged();
+        containerSlot.onTake(player, movedStack);
+        return movedStack;
     }
+
 }

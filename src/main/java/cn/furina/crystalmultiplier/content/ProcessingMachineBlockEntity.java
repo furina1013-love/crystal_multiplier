@@ -16,6 +16,9 @@ import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
+import mekanism.common.inventory.slot.BasicInventorySlot;
+import mekanism.common.inventory.slot.InputInventorySlot;
+import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
 import mekanism.common.inventory.container.sync.SyncableDouble;
@@ -86,9 +89,9 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
 
     /** Never initialise slots here: super() calls getInitialInventory first. */
     @Nullable
-    private java.util.List<ProcessingSlot> inputSlots;
+    private java.util.List<BasicInventorySlot> inputSlots;
     @Nullable
-    private java.util.List<ProcessingSlot> outputSlots;
+    private java.util.List<BasicInventorySlot> outputSlots;
 
     /** Per column progress, in "work ticks"; each column runs its own operation like a factory. */
     private final double[] progress = new double[MAX_COLUMNS];
@@ -165,8 +168,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     @Override
     public int aeStoredCount() {
         int total = 0;
-        for (ProcessingSlot slot : this.getOutputSlots()) {
-            total += slot.getStoredCount();
+        for (BasicInventorySlot slot : this.getOutputSlots()) {
+            total += slot.getStack().getCount();
         }
         return total;
     }
@@ -175,11 +178,11 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     public int aeShrinkStored(int amount) {
         int left = amount;
         int moved = 0;
-        for (ProcessingSlot slot : this.getOutputSlots()) {
+        for (BasicInventorySlot slot : this.getOutputSlots()) {
             if (left <= 0) {
                 break;
             }
-            int taken = slot.shrinkStored(left);
+            int taken = slot.extractItem(left, Action.EXECUTE, AutomationType.INTERNAL).getCount();
             moved += taken;
             left -= taken;
         }
@@ -232,7 +235,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
      */
     private boolean canInsertInput(ItemStack stack) {
         if (stack.isEmpty()) {
-            return false;
+            // Clearing a slot must always be allowed, otherwise sorting and taking items out break.
+            return true;
         }
         if (this.level == null) {
             return true;
@@ -243,8 +247,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         }
         ItemStack result = recipe.getResultItem(this.level.registryAccess());
         int amount = Math.max(1, result.getCount());
-        for (ProcessingSlot slot : this.getOutputSlots()) {
-            if (slot.insertInternal(result.copyWithCount(amount), Action.SIMULATE).isEmpty()) {
+        for (BasicInventorySlot slot : this.getOutputSlots()) {
+            if (slot.insertItem(result.copyWithCount(amount), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
                 return true;
             }
         }
@@ -261,12 +265,12 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         }
         java.util.Map<net.minecraft.world.item.Item, Integer> totals = new java.util.LinkedHashMap<>();
         java.util.Map<net.minecraft.world.item.Item, ItemStack> prototypes = new java.util.LinkedHashMap<>();
-        for (ProcessingSlot slot : this.inputSlots) {
+        for (BasicInventorySlot slot : this.inputSlots) {
             if (slot.isEmpty()) {
                 continue;
             }
             ItemStack stack = slot.getStack();
-            totals.merge(stack.getItem(), slot.getStoredCount(), Integer::sum);
+            totals.merge(stack.getItem(), slot.getStack().getCount(), Integer::sum);
             prototypes.putIfAbsent(stack.getItem(), stack.copyWithCount(1));
         }
         if (totals.isEmpty()) {
@@ -282,7 +286,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             if (freeSlots <= 0) {
                 return;
             }
-            int capacity = Math.max(1, this.inputSlots.get(next).getCapacity());
+            int capacity = 64;
             int needed = Math.min(freeSlots, Math.max(1, (remaining + capacity - 1) / capacity));
             if ((long) needed * capacity < remaining) {
                 return;
@@ -298,11 +302,11 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         }
         this.sorting = true;
         try {
-            for (ProcessingSlot slot : this.inputSlots) {
+            for (BasicInventorySlot slot : this.inputSlots) {
                 slot.setStack(ItemStack.EMPTY);
             }
             for (int i = 0; i < targets.size(); i++) {
-                this.inputSlots.get(targets.get(i)).insertInternal(amounts.get(i), Action.EXECUTE);
+                this.inputSlots.get(targets.get(i)).insertItem(amounts.get(i), Action.EXECUTE, AutomationType.INTERNAL);
             }
         } finally {
             this.sorting = false;
@@ -321,13 +325,13 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         // All inputs first, then all outputs: the container order must match getMachineSlots(),
         // which the GUI uses to map a menu slot back to its stored count.
         for (int i = 0; i < columns; i++) {
-            ProcessingSlot input = ProcessingSlot.input(() -> tier.getOutputStackLimit(),
-                    this::canInsertInput, this::markSortPending, listener, firstX + i * step, INPUT_SLOT_Y);
+            BasicInventorySlot input = InputInventorySlot.at(this::canInsertInput, BasicInventorySlot.alwaysTrue,
+                    listener, firstX + i * step, INPUT_SLOT_Y);
             this.inputSlots.add(input);
             builder.addSlot(input);
         }
         for (int i = 0; i < columns; i++) {
-            ProcessingSlot output = ProcessingSlot.output(() -> tier.getOutputStackLimit(), listener, firstX + i * step, OUTPUT_SLOT_Y);
+            BasicInventorySlot output = OutputInventorySlot.at(listener, firstX + i * step, OUTPUT_SLOT_Y);
             this.outputSlots.add(output);
             builder.addSlot(output);
         }
@@ -396,20 +400,20 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
 
     /** First input slot; the AE2 output facade and the GUI use the full lists below. */
     @Override
-    public ProcessingSlot getInputSlot() {
+    public BasicInventorySlot getInputSlot() {
         return this.inputSlots == null || this.inputSlots.isEmpty() ? null : this.inputSlots.get(0);
     }
 
     @Override
-    public ProcessingSlot getOutputSlot() {
+    public BasicInventorySlot getOutputSlot() {
         return this.outputSlots == null || this.outputSlots.isEmpty() ? null : this.outputSlots.get(0);
     }
 
-    public List<ProcessingSlot> getInputSlots() {
+    public List<BasicInventorySlot> getInputSlots() {
         return this.inputSlots == null ? List.of() : this.inputSlots;
     }
 
-    public List<ProcessingSlot> getOutputSlots() {
+    public List<BasicInventorySlot> getOutputSlots() {
         return this.outputSlots == null ? List.of() : this.outputSlots;
     }
 
@@ -457,10 +461,10 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     public int getAnalogOutputSignal() {
         double progressRatio = this.getScaledProgress();
         int stored = 0;
-        for (ProcessingSlot slot : this.getInputSlots()) {
-            stored += slot.getStoredCount();
+        for (BasicInventorySlot slot : this.getInputSlots()) {
+            stored += slot.getStack().getCount();
         }
-        int capacity = Math.max(1, ProcessingSlot.CAPACITY * Math.max(1, this.getInputSlots().size()));
+        int capacity = Math.max(1, 64 * Math.max(1, this.getInputSlots().size()));
         double inputRatio = (double) stored / (double) capacity;
         double ratio = Math.max(progressRatio, inputRatio);
         return Mth.clamp((int) Math.round(ratio * 15.0D), 0, 15);
@@ -523,8 +527,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
                 || column >= this.inputSlots.size() || column >= this.outputSlots.size()) {
             return false;
         }
-        ProcessingSlot input = this.inputSlots.get(column);
-        ProcessingSlot output = this.outputSlots.get(column);
+        BasicInventorySlot input = this.inputSlots.get(column);
+        BasicInventorySlot output = this.outputSlots.get(column);
         ProcessingRecipe recipe = canFunction ? this.findRecipe(input.getStack()) : null;
         if (recipe == null) {
             this.progress[column] = 0.0D;
@@ -579,7 +583,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     /** Recipe of the first non-empty input slot; used by the debug dump and the GUI. */
     @Nullable
     public ProcessingRecipe findRecipe() {
-        for (ProcessingSlot slot : this.getInputSlots()) {
+        for (BasicInventorySlot slot : this.getInputSlots()) {
             ProcessingRecipe recipe = this.findRecipe(slot.getStack());
             if (recipe != null) {
                 return recipe;
@@ -588,7 +592,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         return null;
     }
 
-    private boolean canAccept(ProcessingSlot output, ItemStack result, int amount) {
+    private boolean canAccept(BasicInventorySlot output, ItemStack result, int amount) {
         if (result.isEmpty() || amount <= 0) {
             return false;
         }
@@ -598,24 +602,24 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         if (remaining <= 0) {
             return true;
         }
-        ItemStack rest = output.insertInternal(result.copyWithCount(remaining), Action.SIMULATE);
+        ItemStack rest = output.insertItem(result.copyWithCount(remaining), Action.SIMULATE, AutomationType.INTERNAL);
         return rest.isEmpty();
     }
 
     /** Removes exactly one ingredient worth of items from the input slot (batch completion). */
     /** Consumes exactly one ingredient from the slot the operation was started from. */
-    private void consumeInput(ProcessingSlot slot) {
+    private void consumeInput(BasicInventorySlot slot) {
         if (slot == null || slot.isEmpty()) {
             return;
         }
         slot.extractItem(1, Action.EXECUTE, AutomationType.INTERNAL);
     }
 
-    private void pushResult(ProcessingSlot output, ItemStack result, int amount) {
+    private void pushResult(BasicInventorySlot output, ItemStack result, int amount) {
         // Products never touch the output slot when AE output is on and a network is reachable.
         int remaining = amount - Ae2Compat.insert(this, result, amount, false);
         if (remaining > 0) {
-            output.insertInternal(result.copyWithCount(remaining), Action.EXECUTE);
+            output.insertItem(result.copyWithCount(remaining), Action.EXECUTE, AutomationType.INTERNAL);
         }
         this.markForSave();
         if (remaining < amount) {
@@ -668,7 +672,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         CompoundTag tag = new CompoundTag();
         tag.put("Energy", this.energyContainer.serializeNBT());
         ListTag slots = new ListTag();
-        for (ProcessingSlot slot : this.getMachineSlots()) {
+        for (BasicInventorySlot slot : this.getMachineSlots()) {
             slots.add(slot.serializeNBT());
         }
         tag.put("Slots", slots);
@@ -700,7 +704,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             this.energyContainer.deserializeNBT(tag.getCompound("Energy"));
         }
         ListTag slots = tag.getList("Slots", Tag.TAG_COMPOUND);
-        List<ProcessingSlot> machine = this.getMachineSlots();
+        List<BasicInventorySlot> machine = this.getMachineSlots();
         for (int i = 0; i < Math.min(slots.size(), machine.size()); i++) {
             machine.get(i).deserializeNBT(slots.getCompound(i));
         }
@@ -715,8 +719,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     }
 
     /** The two machine slots in fixed order: input first, output second (save/upgrade order). */
-    public List<ProcessingSlot> getMachineSlots() {
-        List<ProcessingSlot> all = new ArrayList<>(this.getInputSlots().size() + this.getOutputSlots().size());
+    public List<BasicInventorySlot> getMachineSlots() {
+        List<BasicInventorySlot> all = new ArrayList<>(this.getInputSlots().size() + this.getOutputSlots().size());
         all.addAll(this.getInputSlots());
         all.addAll(this.getOutputSlots());
         return all;
