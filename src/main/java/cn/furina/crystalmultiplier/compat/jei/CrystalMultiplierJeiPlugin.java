@@ -2,6 +2,8 @@ package cn.furina.crystalmultiplier.compat.jei;
 
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.client.CrystalMultiplierScreen;
+import cn.furina.crystalmultiplier.client.ProcessingMachineScreen;
+import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
 import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
 import cn.furina.crystalmultiplier.content.ProcessingRecipe;
 import com.mojang.logging.LogUtils;
@@ -86,5 +88,10 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
         // The progress arrow of the machine screen opens this category.
         registration.addRecipeClickArea(CrystalMultiplierScreen.class, 52, 45, 32, 8,
                 CrystalMultiplicationRecipeCategory.RECIPE_TYPE);
+        // Same for the processing machine: its arrow opens the processing recipes.
+        // The arrow strip between the input and output rows opens this category.
+        registration.addRecipeClickArea(ProcessingMachineScreen.class,
+                ProcessingMachineBlockEntity.PROGRESS_CLICK_X, ProcessingMachineBlockEntity.PROGRESS_Y,
+                ProcessingMachineBlockEntity.PROGRESS_CLICK_WIDTH, 16, ProcessingRecipeCategory.RECIPE_TYPE);
     }
 }

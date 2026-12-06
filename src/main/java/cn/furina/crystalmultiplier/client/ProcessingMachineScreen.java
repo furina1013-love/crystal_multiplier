@@ -1,5 +1,6 @@
 package cn.furina.crystalmultiplier.client;
 
+import cn.furina.crystalmultiplier.content.CrystalTier;
 import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
 import cn.furina.crystalmultiplier.content.ProcessingSlot;
 import cn.furina.crystalmultiplier.menu.ProcessingMachineMenu;
@@ -26,9 +27,13 @@ public class ProcessingMachineScreen extends GuiConfigurableTile<ProcessingMachi
     public ProcessingMachineScreen(ProcessingMachineMenu container, Inventory inventory, Component title) {
         super(container, inventory, title);
         this.dynamicSlots = true;
-        this.imageWidth = 176;
+        // Nine columns do not fit in 176 pixels; Mekanism widens the ultimate factory the same way.
+        this.imageWidth = ProcessingMachineBlockEntity.guiWidth(this.tile.getTier());
         this.imageHeight = 166;
         this.titleLabelY = 4;
+        if (this.tile.getTier() == CrystalTier.ULTIMATE) {
+            this.inventoryLabelX = 26;
+        }
     }
 
     @Override
@@ -39,9 +44,15 @@ public class ProcessingMachineScreen extends GuiConfigurableTile<ProcessingMachi
     @Override
     protected void addGuiElements() {
         super.addGuiElements();
-        this.addRenderableWidget(new GuiVerticalPowerBar(this, this.tile.getEnergyContainer(), 164, 15));
+        this.addRenderableWidget(new GuiVerticalPowerBar(this, this.tile.getEnergyContainer(), this.imageWidth - 12, 15));
         this.addRenderableWidget(new GuiEnergyTab(this, this.tile.getEnergyContainer(), this.tile::getActive));
-        this.addRenderableWidget(new GuiProgress(this.tile::getScaledProgress, ProgressType.RIGHT, this, 84, 45));
+        // One progress arrow per column, in exactly the spot Mekanism's own factory puts it.
+        for (int i = 0; i < this.tile.getColumnCount(); i++) {
+            int column = i;
+            this.addRenderableWidget(new GuiProgress(() -> this.tile.getScaledProgress(column), ProgressType.DOWN, this,
+                    ProcessingMachineBlockEntity.progressX(this.tile.getTier(), column),
+                    ProcessingMachineBlockEntity.PROGRESS_Y));
+        }
     }
 
     @Override
@@ -78,7 +89,9 @@ public class ProcessingMachineScreen extends GuiConfigurableTile<ProcessingMachi
             if (machineIndex >= 0 && machineIndex < this.menu.getMachineSlots().size()) {
                 int stored = this.menu.getStoredCount(machineIndex);
                 int capacity = this.menu.getSlotCapacity(machineIndex);
-                String key = machineIndex == 0 ? "gui.crystal_multiplier.processing_input_stored" : "gui.crystal_multiplier.stored";
+                String key = machineIndex < this.menu.getMachineSlots().size() / 2
+                        ? "gui.crystal_multiplier.processing_input_stored"
+                        : "gui.crystal_multiplier.stored";
                 tooltip.add(Component.translatable(key, stored, capacity).withStyle(ChatFormatting.GRAY));
             }
         }

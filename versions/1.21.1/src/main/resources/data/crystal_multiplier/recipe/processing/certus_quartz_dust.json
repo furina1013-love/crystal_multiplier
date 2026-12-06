@@ -7,6 +7,6 @@
     "id": "ae2:printed_silicon",
     "count": 1
   },
-  "energy_per_tick": 60,
+  "energy_per_tick": 20,
   "ticks": 120
 }

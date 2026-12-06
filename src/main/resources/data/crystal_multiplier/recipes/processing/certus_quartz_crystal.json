@@ -7,6 +7,6 @@
     "item": "ae2:printed_calculation_processor",
     "count": 1
   },
-  "energy_per_tick": 40,
+  "energy_per_tick": 15,
   "ticks": 100
 }

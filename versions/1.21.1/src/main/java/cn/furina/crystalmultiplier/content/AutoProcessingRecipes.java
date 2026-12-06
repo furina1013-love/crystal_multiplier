@@ -43,7 +43,7 @@ import org.slf4j.Logger;
 public final class AutoProcessingRecipes extends SimplePreparableReloadListener<Void> {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final int DEFAULT_ENERGY_PER_TICK = 40;
+    private static final int DEFAULT_ENERGY_PER_TICK = 15;
     private static final int DEFAULT_TICKS = 100;
 
     private final RecipeManager recipeManager;
