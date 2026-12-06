@@ -296,7 +296,6 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         return this.energyContainer;
     }
 
-    @Override
     /** First input slot; the AE2 output facade and the GUI use the full lists below. */
     @Override
     public ProcessingSlot getInputSlot() {
