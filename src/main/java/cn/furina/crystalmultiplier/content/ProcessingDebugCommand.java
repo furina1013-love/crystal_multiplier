@@ -49,8 +49,9 @@ public final class ProcessingDebugCommand {
             source.sendFailure(Component.literal("not a processing machine at " + pos));
             return 0;
         }
-        var handler = source.getLevel().getCapability(ForgeCapabilities.ITEM_HANDLER, pos, Direction.UP)
-                .resolve();
+        var handler = source.getLevel().getBlockEntity(pos) == null
+                ? net.minecraftforge.common.util.LazyOptional.<net.minecraftforge.items.IItemHandler>empty()
+                : tile.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP);
         if (handler.isEmpty()) {
             source.sendSuccess(() -> Component.literal("no item handler on UP"), false);
             return 0;
