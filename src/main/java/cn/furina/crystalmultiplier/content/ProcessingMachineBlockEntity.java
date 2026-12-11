@@ -361,18 +361,11 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             return;
         }
         this.configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY);
-        ConfigInfo itemConfig = this.configComponent.getConfig(TransmissionType.ITEM);
-        if (itemConfig != null) {
-            // The machine only ever outputs items; the input slot must not appear as an item
-            // output in the side configuration. Energy is handled by its own config below.
-            List<IInventorySlot> outputs = new ArrayList<>(this.outputSlots);
-            itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputs));
-            itemConfig.setDefaults();
-            // Expose item output on every side except the back, which stays the energy input.
-            itemConfig.setDataType(DataType.OUTPUT, RelativeSide.FRONT, RelativeSide.LEFT,
-                    RelativeSide.RIGHT, RelativeSide.TOP, RelativeSide.BOTTOM);
-            itemConfig.setEjecting(true);
-        }
+        // Exactly what a Mekanism factory does: input slots on every side but the back, output
+        // slots on the back. Without the INPUT slot info the machine would refuse every outside
+        // insertion (hopper, pipe, AE), which is why nothing ever arrived before.
+        this.configComponent.setupItemIOConfig(new ArrayList<>(this.getInputSlots()),
+                new ArrayList<>(this.getOutputSlots()), null, false);
         this.configComponent.setupInputConfig(TransmissionType.ENERGY, this.energyContainer);
         this.ejectorComponent = new TileComponentEjector(this).setOutputData(this.configComponent, TransmissionType.ITEM);
     }
