@@ -73,6 +73,19 @@ public enum CrystalTier implements StringRepresentable, ITier {
         return this.tierName;
     }
 
+    /**
+     * Number of parallel input/output columns the processing machine gets on this tier, matching
+     * Mekanism's factories: basic 3, advanced 5, elite 7, ultimate 9.
+     */
+    public int getFactoryProcesses() {
+        return switch (this) {
+            case BASIC -> 3;
+            case ADVANCED -> 5;
+            case ELITE -> 7;
+            case ULTIMATE -> 9;
+        };
+    }
+
     public double getSpeedMultiplier() {
         return this.speedMultiplier;
     }

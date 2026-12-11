@@ -10,7 +10,6 @@ import appeng.api.networking.storage.IStorageService;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.storage.MEStorage;
 import cn.furina.crystalmultiplier.content.AeOutputCapable;
-import cn.furina.crystalmultiplier.content.ProcessingSlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -70,8 +69,7 @@ final class Ae2Output {
         if (level == null || level.isClientSide) {
             return 0;
         }
-        mekanism.common.inventory.slot.BasicInventorySlot output = machine.getOutputSlot();
-        if (output == null || machine.aeStoredCount() <= 0) {
+        if (machine.aeStoredCount() <= 0) {
             // Idle machine: do not even walk the six neighbours, this runs every tick.
             return 0;
         }
@@ -79,20 +77,25 @@ final class Ae2Output {
         if (storage == null) {
             return 0;
         }
-        ItemStack stack = output.getStack();
-        if (stack.isEmpty()) {
-            return 0;
+        int drained = 0;
+        // Products may be spread over several output slots, so every one of them is offered.
+        for (var output : machine.getOutputSlots()) {
+            ItemStack stack = output.getStack();
+            if (stack.isEmpty()) {
+                continue;
+            }
+            AEItemKey key = AEItemKey.of(stack);
+            if (key == null) {
+                continue;
+            }
+            int stored = stack.getCount();
+            long accepted = storage.insert(key, stored, Actionable.MODULATE, SOURCE);
+            if (accepted > 0L) {
+                int moved = machine.aeShrinkStored((int) Math.min(accepted, Integer.MAX_VALUE));
+                drained += moved;
+            }
         }
-        AEItemKey key = AEItemKey.of(stack);
-        if (key == null) {
-            return 0;
-        }
-        int stored = machine.aeStoredCount();
-        long accepted = storage.insert(key, stored, Actionable.MODULATE, SOURCE);
-        if (accepted <= 0L) {
-            return 0;
-        }
-        return machine.aeShrinkStored((int) Math.min(accepted, Integer.MAX_VALUE));
+        return drained;
     }
 
     /** Total stored amount of {@code item} in the reachable network. */
