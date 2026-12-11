@@ -40,6 +40,7 @@ class Rcon:
 
     def cmd(self, command):
         sock = socket.create_connection((self.host, self.port), timeout=10)
+        sock.settimeout(1.5)
         try:
             sock.sendall(self._packet(1, 3, self.password))
             self._drain(sock)
@@ -51,8 +52,13 @@ class Rcon:
     @staticmethod
     def _drain(sock):
         chunks = []
+        # A short reply is a single packet without a terminator, so a read timeout after the first
+        # packet simply means "the reply is complete".
         while True:
-            header = sock.recv(4)
+            try:
+                header = sock.recv(4)
+            except socket.timeout:
+                break
             if len(header) < 4:
                 break
             length = struct.unpack("<i", header)[0]
@@ -62,9 +68,9 @@ class Rcon:
                 if not piece:
                     break
                 data += piece
-            chunks.append(data[8:].decode("utf-8", "replace"))
-            # an empty body marks the end of the reply
-            if not data[8:]:
+            body = data[8:].rstrip(b"\x00")
+            chunks.append(body.decode("utf-8", "replace"))
+            if not body:
                 break
         return "".join(chunks)
 
@@ -144,7 +150,11 @@ def main():
             rcon.cmd("setblock %d %d %d minecraft:hopper[facing=down]" % (base[0], base[1] + 1, base[2]))
             rcon.cmd('data merge block %d %d %d {Items:[{Slot:0b,id:"minecraft:gold_ingot",Count:20b}]}'
                      % (base[0], base[1] + 1, base[2]))
+            hopper = rcon.cmd("data get block %d %d %d" % (base[0], base[1] + 1, base[2]))
+            print("hopper right after load:", hopper.strip()[:200])
             time.sleep(14)
+            hopper = rcon.cmd("data get block %d %d %d" % (base[0], base[1] + 1, base[2]))
+            print("hopper after 14s:", hopper.strip()[:200])
 
             data = rcon.cmd("data get block %d %d %d" % base)
             slots = parse_slots(data)

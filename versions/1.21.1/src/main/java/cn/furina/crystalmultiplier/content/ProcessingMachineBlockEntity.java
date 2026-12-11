@@ -358,46 +358,49 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     }
 
     /**
-     * Components need the slots and the energy container, which only exist after super() has run.
-     * They are created lazily on first access, registered on the tile so Mekanism saves their
-     * side/ejector configuration together with the tile.
+     * Builds the Mekanism components.
+     *
+     * <p>Called both from {@code onLoad} and lazily from {@link #getConfig()}, and - crucially -
+     * also from inside {@link #getInitialInventory}, because Mekanism's slot helper asks for the
+     * side configuration while the slots are being created. Registering the slot info at that
+     * moment would register an <em>empty</em> list (the fields are still null), so the machine would
+     * never expose an item handler and hoppers, pipes and AE could not insert anything. The item
+     * part therefore waits until the slot lists really exist.</p>
      */
     private void setupComponents() {
-        if (this.configComponent != null) {
-            return;
+        if (this.configComponent == null) {
+            this.configComponent = new TileComponentConfig(this, new LinkedHashSet<>(List.of(
+                    TransmissionType.ITEM, TransmissionType.ENERGY)));
         }
-        this.configComponent = new TileComponentConfig(this, new LinkedHashSet<>(List.of(
-                TransmissionType.ITEM, TransmissionType.ENERGY)));
-        // Exactly what a Mekanism factory does: input slots on every side but the back, output
-        // slots on the back. Without the INPUT slot info the machine would refuse every outside
-        // insertion (hopper, pipe, AE), which is why nothing ever arrived before.
-        ConfigInfo itemConfig = this.configComponent.getConfig(TransmissionType.ITEM);
-        if (itemConfig != null) {
-            // Same slot registration as a Mekanism factory, done by hand because the official
-            // setupItemIOConfig helper needs an energy slot this machine does not have.
-            itemConfig.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, new ArrayList<>(this.getInputSlots())));
-            itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, new ArrayList<>(this.getOutputSlots())));
-            // Inputs on every face except the back, products leave through the back. Without the
-            // INPUT entry the machine refuses hoppers, pipes and AE, which is what went wrong before.
-            for (RelativeSide side : RelativeSide.values()) {
-                itemConfig.setDataType(side == RelativeSide.BACK ? DataType.OUTPUT : DataType.INPUT, side);
+        if (!this.itemConfigReady && this.inputSlots != null && !this.inputSlots.isEmpty()) {
+            ConfigInfo itemConfig = this.configComponent.getConfig(TransmissionType.ITEM);
+            if (itemConfig != null) {
+                // Same registration as a Mekanism factory, by hand because the official
+                // setupItemIOConfig helper needs an energy slot this machine does not have.
+                itemConfig.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, new ArrayList<>(this.getInputSlots())));
+                itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, new ArrayList<>(this.getOutputSlots())));
+                // Inputs on every face except the back, products leave through the back.
+                for (RelativeSide side : RelativeSide.values()) {
+                    itemConfig.setDataType(side == RelativeSide.BACK ? DataType.OUTPUT : DataType.INPUT, side);
+                }
+                itemConfig.setEjecting(true);
             }
-            itemConfig.setEjecting(true);
+            this.itemConfigReady = true;
         }
-        ConfigInfo energyConfig = this.configComponent.setupInputConfig(TransmissionType.ENERGY, this.energyContainer);
-        if (energyConfig != null) {
-            // A freshly placed machine accepts energy on every face; players narrow it down
-            // through the side configuration if they want to.
-            for (RelativeSide side : RelativeSide.values()) {
-                energyConfig.setDataType(DataType.INPUT, side);
-            }
+        if (!this.energyConfigReady && this.energyContainer != null) {
+            this.configComponent.setupInputConfig(TransmissionType.ENERGY, this.energyContainer);
+            this.energyConfigReady = true;
         }
-        this.ejectorComponent = new TileComponentEjector(this).setOutputData(this.configComponent, TransmissionType.ITEM);
-        // Registering them makes Mekanism persist the side/ejector configuration together with the
-        // tile; neither component is ticked by TileEntityMekanism itself (see onUpdateServer).
-        this.addComponent(this.configComponent);
-        this.addComponent(this.ejectorComponent);
+        if (this.ejectorComponent == null && this.itemConfigReady) {
+            this.ejectorComponent = new TileComponentEjector(this).setOutputData(this.configComponent, TransmissionType.ITEM);
+        }
     }
+
+    /** Set once the item slot info has really been registered (see {@link #setupComponents()}). */
+    private boolean itemConfigReady;
+    /** Set once the energy config exists. */
+    private boolean energyConfigReady;
+
 
     @Override
     public TileComponentConfig getConfig() {
