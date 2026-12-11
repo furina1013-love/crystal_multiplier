@@ -3,8 +3,6 @@ package cn.furina.crystalmultiplier.content;
 import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import mekanism.api.Action;
-import mekanism.api.AutomationType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -55,7 +53,7 @@ public final class ProcessingDebugCommand {
             return 0;
         }
         ItemStack stack = new ItemStack(Items.GOLD_INGOT, count);
-        ItemStack rest = handler.get().insertItem(0, stack, Action.EXECUTE);
+        ItemStack rest = handler.get().insertItem(0, stack, false);
         StringBuilder line = new StringBuilder();
         for (ProcessingSlot slot : machine.getInputSlots()) {
             line.append(slot.getStack().getCount()).append(' ');
