@@ -106,8 +106,8 @@ def wait_for(process, log_path, needle, timeout=300):
 def parse_slots(nbt_text):
     """Turns the /data get block output into a list of item counts per slot."""
     slots = []
-    for match in re.finditer(r'\{Slot:(\d+)b,\s*id:"([^"]+)",\s*Count:(\d+)b\}', nbt_text):
-        slots.append((int(match.group(1)), match.group(2), int(match.group(3))))
+    for match in re.finditer(r'\{Item:\s*\{id:\s*"([^"]+)",\s*Count:\s*(\d+)b\},\s*Slot:\s*(\d+)b\}', nbt_text):
+        slots.append((int(match.group(3)), match.group(1), int(match.group(2))))
     return sorted(slots)
 
 
@@ -169,6 +169,7 @@ def main():
             time.sleep(3)
 
             data = rcon.cmd("data get block %d %d %d" % base)
+            print("RAW:", data[:1400])
             slots = parse_slots(data)
             print("slots:", slots)
 

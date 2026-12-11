@@ -259,8 +259,11 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     }
 
     /**
-     * Splits every input item evenly over the columns, like Mekanism's factory sorting. The plan is
-     * computed first and only applied when all items fit, so a full machine never loses anything.
+     * Splits every input item evenly over the columns, like Mekanism's factory sorting.
+     *
+     * <p>The plan is computed first and only applied when everything fits, so a full machine never
+     * loses an item. Items are spread as wide as possible (20 ingots over 3 columns become 7/7/6),
+     * not packed into as few slots as possible.</p>
      */
     private void sortInputs() {
         if (this.sorting || this.inputSlots == null || this.inputSlots.isEmpty()) {
@@ -290,18 +293,29 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
                 return;
             }
             int capacity = 64;
-            int needed = Math.min(freeSlots, Math.max(1, (remaining + capacity - 1) / capacity));
-            if ((long) needed * capacity < remaining) {
+            // as wide as possible, but never wider than what still holds all of it
+            int useSlots = Math.min(freeSlots, Math.min(remaining, Math.max(1, (remaining + capacity - 1) / capacity) * capacity / capacity * freeSlots));
+            useSlots = Math.min(freeSlots, remaining);
+            while (useSlots > 1 && (long) useSlots * capacity < remaining) {
+                useSlots--;
+            }
+            if ((long) useSlots * capacity < remaining) {
                 return;
             }
             int left = remaining;
-            for (int i = 0; i < needed && left > 0; i++) {
-                int share = Math.min(left / (needed - i), capacity);
+            for (int i = 0; i < useSlots && left > 0; i++) {
+                int share = Math.min(capacity, left / (useSlots - i));
+                if (share <= 0) {
+                    share = Math.min(capacity, left);
+                }
                 targets.add(next + i);
                 amounts.add(prototypes.get(entry.getKey()).copyWithCount(share));
                 left -= share;
             }
-            next += needed;
+            if (left > 0) {
+                return;
+            }
+            next += useSlots;
         }
         this.sorting = true;
         try {
@@ -315,6 +329,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             this.sorting = false;
         }
     }
+
 
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
