@@ -58,7 +58,16 @@ public final class ProcessingDebugCommand {
         for (ProcessingSlot slot : machine.getInputSlots()) {
             line.append(slot.getStack().getCount()).append(' ');
         }
-        String summary = "inserted " + (count - rest.getCount()) + ", inputs=[" + line.toString().trim() + "]";
+        // why an insertion may have been refused
+        ItemStack probe = new ItemStack(Items.GOLD_INGOT, 1);
+        ProcessingRecipe recipe = machine.findRecipe(probe);
+        String why = "slots=" + handler.get().getSlots()
+                + " recipe=" + (recipe == null ? "none" : recipe.getId())
+                + " valid=" + machine.getInputSlot().isItemValid(probe)
+                + " canInsert=" + machine.canInsertInputPublic(probe)
+                + " outputAccept=" + machine.getOutputSlot().insertItem(new ItemStack(Items.GOLD_INGOT, 1),
+                        mekanism.api.Action.SIMULATE, mekanism.api.AutomationType.INTERNAL).getCount();
+        String summary = "inserted " + (count - rest.getCount()) + ", inputs=[" + line.toString().trim() + "] " + why;
         source.sendSuccess(() -> Component.literal(summary), false);
         return count - rest.getCount();
     }

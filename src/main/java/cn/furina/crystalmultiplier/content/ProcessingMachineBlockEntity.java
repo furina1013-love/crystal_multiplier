@@ -231,6 +231,11 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
      * only while the product can still leave the machine. That is what makes the machine block
      * unusable items instead of swallowing them.
      */
+    /** Debug/test hook: same filter the input slots use. */
+    public boolean canInsertInputPublic(ItemStack stack) {
+        return this.canInsertInput(stack);
+    }
+
     private boolean canInsertInput(ItemStack stack) {
         if (stack.isEmpty()) {
             // Clearing a slot must always be allowed, otherwise sorting and taking items out break.

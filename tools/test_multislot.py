@@ -129,6 +129,17 @@ def main():
                 shutil.move(os.path.join(mods, name), os.path.join(backup, name))
         shutil.copy(args.jar, os.path.join(mods, "crystal_multiplier-selftest.jar"))
 
+        # the debug command that feeds the machine is gated behind debugMode
+        config = os.path.join(args.server, "config", "crystal_multiplier-common.toml")
+        config_backup = None
+        if os.path.isfile(config):
+            config_backup = os.path.join(backup, "crystal_multiplier-common.toml")
+            shutil.copy(config, config_backup)
+            with open(config, encoding="utf-8") as handle:
+                text = handle.read()
+            with open(config, "w", encoding="utf-8") as handle:
+                handle.write(text.replace("debugMode = false", "debugMode = true"))
+
         process, log = start_server(args.server, args.java_home, log_path)
         text = wait_for(process, log_path, "Done (")
         if "Done (" not in text:
@@ -150,13 +161,12 @@ def main():
             placed = rcon.cmd("setblock %d %d %d crystal_multiplier:processing_machine" % base)
             print("place:", placed.strip()[:80])
 
-            # hopper above, loaded with 20 gold ingots: they trickle in one at a time
-            rcon.cmd("setblock %d %d %d minecraft:hopper[facing=down]" % (base[0], base[1] + 1, base[2]))
-            rcon.cmd('data merge block %d %d %d {Items:[{Slot:0b,id:"minecraft:gold_ingot",Count:20b}]}'
-                     % (base[0], base[1] + 1, base[2]))
-            time.sleep(14)
-            hopper = rcon.cmd("data get block %d %d %d" % (base[0], base[1] + 1, base[2]))
-            print("hopper after 14s:", hopper.strip()[:200])
+            # Feed through the same item handler a hopper would use (hoppers do not tick on this
+            # headless server, so the mod's debug command drives the capability directly).
+            rcon.cmd("gamerule sendCommandFeedback true")
+            fed = rcon.cmd("crystal_debug feed %d %d %d 20" % base)
+            print("feed:", fed.strip()[:200])
+            time.sleep(3)
 
             data = rcon.cmd("data get block %d %d %d" % base)
             slots = parse_slots(data)
@@ -201,6 +211,8 @@ def main():
         test_jar = os.path.join(mods, "crystal_multiplier-selftest.jar")
         if os.path.isfile(test_jar):
             os.remove(test_jar)
+        if config_backup and os.path.isfile(config_backup):
+            shutil.copy(config_backup, os.path.join(args.server, "config", "crystal_multiplier-common.toml"))
 
 
 if __name__ == "__main__":
