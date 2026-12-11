@@ -16,16 +16,20 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI category for the crystal multiplication recipes: one seed slot on the left, one result slot on
- * the right and the energy, time and lane information in between.
+ * JEI page of the crystal multiplication recipes.
+ *
+ * <p>Deliberately a plain text description with one input and one output slot on top: the earlier
+ * layout drew the numbers next to the slots, so long lines ran underneath the output slot. The
+ * numbers now sit on their own rows under the two slots, which is also what the mod documented
+ * before the graphical page existed.</p>
  */
 public class CrystalMultiplicationRecipeCategory implements IRecipeCategory<CrystalMultiplicationRecipe> {
 
     public static final RecipeType<CrystalMultiplicationRecipe> RECIPE_TYPE =
             RecipeType.create("crystal_multiplier", "crystal_multiplication", CrystalMultiplicationRecipe.class);
 
-    private static final int WIDTH = 156;
-    private static final int HEIGHT = 54;
+    private static final int WIDTH = 160;
+    private static final int HEIGHT = 66;
     private static final int TEXT = 0xFF404040;
 
     private final IDrawable background;
@@ -69,7 +73,7 @@ public class CrystalMultiplicationRecipeCategory implements IRecipeCategory<Crys
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, CrystalMultiplicationRecipe recipe, IFocusGroup focuses) {
         builder.addSlot(RecipeIngredientRole.INPUT, 6, 6).addIngredients(recipe.getSeed());
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 128, 6)
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 138, 6)
                 .addItemStack(recipe.getResultItem(RegistryAccess.EMPTY));
     }
 
@@ -78,10 +82,11 @@ public class CrystalMultiplicationRecipeCategory implements IRecipeCategory<Crys
                      double mouseX, double mouseY) {
         var font = Minecraft.getInstance().font;
         int per = recipe.getCrystalsPerParallel() > 0 ? recipe.getCrystalsPerParallel() : 16;
-        graphics.drawString(font, Component.translatable("jei.crystal_multiplier.seed", per), 28, 10, TEXT, false);
+        // Text only, on its own rows: the description never overlaps the two slots above it.
+        graphics.drawString(font, Component.translatable("jei.crystal_multiplier.seed", per), 6, 32, TEXT, false);
         graphics.drawString(font, Component.translatable("jei.crystal_multiplier.energy", recipe.getEnergyPerTick()),
-                28, 24, TEXT, false);
+                6, 44, TEXT, false);
         graphics.drawString(font, Component.translatable("jei.crystal_multiplier.time",
-                String.format(java.util.Locale.ROOT, "%.1f", recipe.getTicks() / 20.0D)), 28, 38, TEXT, false);
+                String.format(java.util.Locale.ROOT, "%.1f", recipe.getTicks() / 20.0D)), 6, 56, TEXT, false);
     }
 }

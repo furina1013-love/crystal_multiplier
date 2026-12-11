@@ -1,7 +1,6 @@
 package cn.furina.crystalmultiplier.content;
 
 import mekanism.api.Action;
-import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.api.AutomationType;
 import mekanism.common.block.prefab.BlockTile;
 import mekanism.common.content.blocktype.BlockTypeTile;
@@ -60,11 +59,11 @@ public class ProcessingMachineBlock extends BlockTile<ProcessingMachineBlockEnti
         if (!level.isClientSide) {
             if (level.getBlockEntity(pos) instanceof ProcessingMachineBlockEntity machine) {
                 // Drop everything that is stored in the machine slots, including the hidden overflow.
-                for (BasicInventorySlot slot : machine.getMachineSlots()) {
+                for (ProcessingSlot slot : machine.getMachineSlots()) {
                     ItemStack prototype = slot.getStack();
-                    while (!prototype.isEmpty() && slot.getStack().getCount() > 0) {
+                    while (!prototype.isEmpty() && slot.getStoredCount() > 0) {
                         int maxStack = Math.max(1, prototype.getItem().getMaxStackSize());
-                        int amount = Math.min(slot.getStack().getCount(), maxStack);
+                        int amount = Math.min(slot.getStoredCount(), maxStack);
                         ItemStack extracted = slot.extractItem(amount, Action.EXECUTE, AutomationType.MANUAL);
                         if (extracted.isEmpty()) {
                             break;

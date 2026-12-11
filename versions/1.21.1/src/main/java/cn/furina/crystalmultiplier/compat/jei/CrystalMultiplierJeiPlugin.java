@@ -129,8 +129,7 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
                 CrystalMultiplicationRecipeCategory.RECIPE_TYPE);
         // Same for the processing machine: its arrow opens the processing recipes.
         // The arrow strip between the input and output rows opens this category.
-        registration.addRecipeClickArea(ProcessingMachineScreen.class,
-                ProcessingMachineBlockEntity.PROGRESS_CLICK_X, ProcessingMachineBlockEntity.PROGRESS_Y,
-                ProcessingMachineBlockEntity.PROGRESS_CLICK_WIDTH, 16, ProcessingRecipeCategory.RECIPE_TYPE);
+        registration.addRecipeClickArea(ProcessingMachineScreen.class, 84, 45, 22, 16,
+                ProcessingRecipeCategory.RECIPE_TYPE);
     }
 }

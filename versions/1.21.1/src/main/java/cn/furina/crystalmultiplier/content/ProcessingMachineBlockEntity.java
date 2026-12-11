@@ -2,10 +2,8 @@ package cn.furina.crystalmultiplier.content;
 
 import cn.furina.crystalmultiplier.compat.ae2.Ae2Compat;
 import java.util.LinkedHashSet;
-import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.Action;
-import mekanism.api.functions.ConstantPredicates;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
@@ -15,9 +13,6 @@ import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
-import mekanism.common.inventory.slot.BasicInventorySlot;
-import mekanism.common.inventory.slot.InputInventorySlot;
-import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
 import mekanism.common.inventory.container.sync.SyncableDouble;
@@ -81,60 +76,24 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     private static final float EJECT_SOUND_VOLUME = 0.25F;
     private static final float EJECT_SOUND_PITCH = 1.4F;
 
-    /** Up to nine parallel columns, exactly like Mekanism's ultimate factory. */
-    public static final int MAX_COLUMNS = 9;
-    /** Slot rows copied from Mekanism's factories: input above, output below, arrow in between. */
-    public static final int INPUT_SLOT_Y = 13;
-    public static final int OUTPUT_SLOT_Y = 57;
-    public static final int PROGRESS_Y = 33;
-    /** Width of the arrow strip used as the JEI click area. */
-    public static final int PROGRESS_CLICK_X = 27;
-    public static final int PROGRESS_CLICK_WIDTH = 176;
+    /** GUI positions of the two slots (Mekanism default GUI, 176x166). */
+    private static final int INPUT_SLOT_X = 26;
+    private static final int INPUT_SLOT_Y = 40;
+    private static final int OUTPUT_SLOT_X = 134;
+    private static final int OUTPUT_SLOT_Y = 40;
 
     /** Never initialise slots here: super() calls getInitialInventory first. */
-    @Nullable
-    private java.util.List<BasicInventorySlot> inputSlots;
-    @Nullable
-    private java.util.List<BasicInventorySlot> outputSlots;
-
-    /** Per column progress, in "work ticks"; each column runs its own operation like a factory. */
-    private final double[] progress = new double[MAX_COLUMNS];
-    private final int[] ticksRequired = new int[MAX_COLUMNS];
-    private final int[] energyPerTick = new int[MAX_COLUMNS];
-
-    /** Left edge of the first column, matching Mekanism's factory GUI for the same tier. */
-    public static int baseX(CrystalTier tier) {
-        return switch (tier) {
-            case BASIC -> 55;
-            case ADVANCED -> 35;
-            case ELITE -> 29;
-            case ULTIMATE -> 27;
-        };
-    }
-
-    /** Distance between two columns, matching Mekanism's factory GUI for the same tier. */
-    public static int baseXMult(CrystalTier tier) {
-        return switch (tier) {
-            case BASIC -> 38;
-            case ADVANCED -> 26;
-            default -> 19;
-        };
-    }
-
-    /** GUI width; the ultimate factory needs the extra 34 pixels Mekanism adds for nine columns. */
-    public static int guiWidth(CrystalTier tier) {
-        return tier == CrystalTier.ULTIMATE ? 210 : 176;
-    }
-
-    /** X of the progress arrow of one column. */
-    public static int progressX(CrystalTier tier, int column) {
-        return 4 + baseX(tier) + column * baseXMult(tier);
-    }
+    private ProcessingSlot inputSlot;
+    private ProcessingSlot outputSlot;
 
     private MachineEnergyContainer<ProcessingMachineBlockEntity> energyContainer;
     private TileComponentConfig configComponent;
     private TileComponentEjector ejectorComponent;
 
+    /** Progress in the current operation, measured in "work ticks" (may be fractional when energy is short). */
+    private double progress;
+    private int ticksRequired;
+    private int energyPerTick;
     /** Per-machine switch: hand every finished batch straight to an adjacent ME network. Default off. */
     private boolean aeOutput;
     /** Last AE2 side that accepted output; a runtime hint only, never serialised. */
@@ -144,26 +103,12 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     /** Whether finished batches go into an adjacent ME network instead of the output slot. */
     @Override
     public int aeStoredCount() {
-        int total = 0;
-        for (BasicInventorySlot slot : this.getOutputSlots()) {
-            total += slot.getStack().getCount();
-        }
-        return total;
+        return this.getOutputSlot().getStoredCount();
     }
 
     @Override
     public int aeShrinkStored(int amount) {
-        int left = amount;
-        int moved = 0;
-        for (BasicInventorySlot slot : this.getOutputSlots()) {
-            if (left <= 0) {
-                break;
-            }
-            int taken = slot.extractItem(left, Action.EXECUTE, AutomationType.INTERNAL).getCount();
-            moved += taken;
-            left -= taken;
-        }
-        return moved;
+        return this.getOutputSlot().shrinkStored(amount);
     }
 
     @Override
@@ -222,126 +167,13 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         this(state.getBlock().builtInRegistryHolder(), pos, state);
     }
 
-
-    /* ------------------------------------------------------ input filter / split */
-
-    /** Set when a player or a pipe put something into an input slot; the split runs next tick. */
-    private boolean sortPending;
-    private boolean sorting;
-
-    private void markSortPending() {
-        if (!this.sorting) {
-            this.sortPending = true;
-        }
-    }
-
-    /**
-     * Input filter, exactly like a Mekanism factory: only items this machine has a recipe for, and
-     * only while the product can still leave the machine. That is what makes the machine block
-     * unusable items instead of swallowing them.
-     */
-    private boolean canInsertInput(ItemStack stack) {
-        if (stack.isEmpty()) {
-            // Clearing a slot must always be allowed, otherwise sorting and taking items out break.
-            return true;
-        }
-        if (this.level == null) {
-            return true;
-        }
-        ProcessingRecipe recipe = this.findRecipe(stack);
-        if (recipe == null) {
-            return false;
-        }
-        ItemStack result = recipe.getResultItem(this.level.registryAccess());
-        int amount = Math.max(1, result.getCount());
-        for (BasicInventorySlot slot : this.getOutputSlots()) {
-            if (slot.insertItem(result.copyWithCount(amount), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
-                return true;
-            }
-        }
-        return Ae2Compat.insert(this, result, amount, true) >= amount;
-    }
-
-    /**
-     * Splits every input item evenly over the columns, like Mekanism's factory sorting. The plan is
-     * computed first and only applied when all items fit, so a full machine never loses anything.
-     */
-    private void sortInputs() {
-        if (this.sorting || this.inputSlots == null || this.inputSlots.isEmpty()) {
-            return;
-        }
-        java.util.Map<net.minecraft.world.item.Item, Integer> totals = new java.util.LinkedHashMap<>();
-        java.util.Map<net.minecraft.world.item.Item, ItemStack> prototypes = new java.util.LinkedHashMap<>();
-        for (BasicInventorySlot slot : this.inputSlots) {
-            if (slot.isEmpty()) {
-                continue;
-            }
-            ItemStack stack = slot.getStack();
-            totals.merge(stack.getItem(), slot.getStack().getCount(), Integer::sum);
-            prototypes.putIfAbsent(stack.getItem(), stack.copyWithCount(1));
-        }
-        if (totals.isEmpty()) {
-            return;
-        }
-        int columns = Math.min(this.getColumnCount(), this.inputSlots.size());
-        java.util.List<Integer> targets = new java.util.ArrayList<>();
-        java.util.List<ItemStack> amounts = new java.util.ArrayList<>();
-        int next = 0;
-        for (java.util.Map.Entry<net.minecraft.world.item.Item, Integer> entry : totals.entrySet()) {
-            int remaining = entry.getValue();
-            int freeSlots = columns - next;
-            if (freeSlots <= 0) {
-                return;
-            }
-            int capacity = 64;
-            int needed = Math.min(freeSlots, Math.max(1, (remaining + capacity - 1) / capacity));
-            if ((long) needed * capacity < remaining) {
-                return;
-            }
-            int left = remaining;
-            for (int i = 0; i < needed && left > 0; i++) {
-                int share = Math.min(left / (needed - i), capacity);
-                targets.add(next + i);
-                amounts.add(prototypes.get(entry.getKey()).copyWithCount(share));
-                left -= share;
-            }
-            next += needed;
-        }
-        this.sorting = true;
-        try {
-            for (BasicInventorySlot slot : this.inputSlots) {
-                slot.setStack(ItemStack.EMPTY);
-            }
-            for (int i = 0; i < targets.size(); i++) {
-                this.inputSlots.get(targets.get(i)).insertItem(amounts.get(i), Action.EXECUTE, AutomationType.INTERNAL);
-            }
-        } finally {
-            this.sorting = false;
-        }
-    }
-
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
-        CrystalTier tier = this.getTier();
-        int columns = tier.getFactoryProcesses();
-        int firstX = baseX(tier);
-        int step = baseXMult(tier);
-        this.inputSlots = new ArrayList<>(columns);
-        this.outputSlots = new ArrayList<>(columns);
-        // All inputs first, then all outputs: the container order must match getMachineSlots(),
-        // which the GUI uses to map a menu slot back to its stored count.
-        for (int i = 0; i < columns; i++) {
-            BasicInventorySlot input = InputInventorySlot.at(this::canInsertInput,
-                    ConstantPredicates.<ItemStack>alwaysTrue(), listener, firstX + i * step, INPUT_SLOT_Y);
-            this.inputSlots.add(input);
-            builder.addSlot(input);
-        }
-        for (int i = 0; i < columns; i++) {
-            BasicInventorySlot output = OutputInventorySlot.at(listener, firstX + i * step, OUTPUT_SLOT_Y);
-            this.outputSlots.add(output);
-            builder.addSlot(output);
-        }
+        this.inputSlot = ProcessingSlot.input(() -> this.getTier().getOutputStackLimit(), listener, INPUT_SLOT_X, INPUT_SLOT_Y);
+        this.outputSlot = ProcessingSlot.output(() -> this.getTier().getOutputStackLimit(), listener, OUTPUT_SLOT_X, OUTPUT_SLOT_Y);
+        builder.addSlot(this.inputSlot);
+        builder.addSlot(this.outputSlot);
         return builder.build();
     }
 
@@ -373,7 +205,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         if (itemConfig != null) {
             // The machine only ever outputs items; the input slot must not appear as an item
             // output in the side configuration. Energy is handled by its own config below.
-            List<IInventorySlot> outputs = new ArrayList<>(this.outputSlots);
+            List<IInventorySlot> outputs = List.of(this.outputSlot);
             itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputs));
             // Expose item output on every side except the back, which stays the energy input
             // (1.21.1 ConfigInfo defaults every side to DataType.NONE, so only OUTPUT is needed).
@@ -419,59 +251,28 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         return this.energyContainer;
     }
 
-    /** First input slot; the AE2 output facade and the GUI use the full lists below. */
     @Override
-    public BasicInventorySlot getInputSlot() {
-        return this.inputSlots == null || this.inputSlots.isEmpty() ? null : this.inputSlots.get(0);
+    public ProcessingSlot getInputSlot() {
+        return this.inputSlot;
     }
 
     @Override
-    public BasicInventorySlot getOutputSlot() {
-        return this.outputSlots == null || this.outputSlots.isEmpty() ? null : this.outputSlots.get(0);
-    }
-
-    public List<BasicInventorySlot> getInputSlots() {
-        return this.inputSlots == null ? List.of() : this.inputSlots;
-    }
-
-    public List<BasicInventorySlot> getOutputSlots() {
-        return this.outputSlots == null ? List.of() : this.outputSlots;
+    public ProcessingSlot getOutputSlot() {
+        return this.outputSlot;
     }
 
     /* --------------------------------------------------------------- processing */
 
-    /** Progress of one column, 0-1; the GUI draws one arrow per column. */
-    public double getScaledProgress(int column) {
-        if (column < 0 || column >= MAX_COLUMNS || this.ticksRequired[column] <= 0) {
-            return 0.0D;
-        }
-        return Math.min(1.0D, this.progress[column] / (double) this.ticksRequired[column]);
-    }
-
-    /** Progress of the busiest column, used for the comparator and the tab icon. */
     public double getScaledProgress() {
-        double best = 0.0D;
-        for (int i = 0; i < MAX_COLUMNS; i++) {
-            best = Math.max(best, this.getScaledProgress(i));
-        }
-        return best;
+        return this.ticksRequired <= 0 ? 0.0D : Math.min(1.0D, this.progress / (double) this.ticksRequired);
     }
 
-    /** Energy the whole machine pulls this tick: the sum of every running column. */
     public int getEnergyPerTick() {
-        int total = 0;
-        for (int value : this.energyPerTick) {
-            total += value;
-        }
-        return total;
+        return this.energyPerTick;
     }
 
-    public int getEnergyPerTick(int column) {
-        return column >= 0 && column < MAX_COLUMNS ? this.energyPerTick[column] : 0;
-    }
-
-    public int getTicksRequired(int column) {
-        return column >= 0 && column < MAX_COLUMNS ? this.ticksRequired[column] : 0;
+    public int getTicksRequired() {
+        return this.ticksRequired;
     }
 
     /**
@@ -485,13 +286,11 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         if (!this.supportsComparator()) {
             return 0;
         }
-        int capacity = Math.max(1, 64 * Math.max(1, this.getInputSlots().size()));
-        int stored = 0;
-        for (BasicInventorySlot slot : this.getInputSlots()) {
-            stored += slot.getStack().getCount();
-        }
+        double progressFraction = this.ticksRequired > 0 ? this.progress / (double) this.ticksRequired : 0.0D;
+        int progressLevel = (int) Math.round(Math.max(0.0D, Math.min(1.0D, progressFraction)) * 15.0D);
+        int capacity = Math.max(1, ProcessingSlot.CAPACITY);
+        int stored = this.inputSlot == null ? 0 : this.inputSlot.getStoredCount();
         int inputLevel = (int) Math.round(Math.max(0.0D, Math.min(1.0D, stored / (double) capacity)) * 15.0D);
-        int progressLevel = (int) Math.round(Math.max(0.0D, Math.min(1.0D, this.getScaledProgress())) * 15.0D);
         return Math.max(0, Math.min(15, Math.max(progressLevel, inputLevel)));
     }
 
@@ -504,16 +303,37 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         if (this.configComponent == null) {
             this.setupComponents();
         }
-        if (this.sortPending) {
-            this.sortPending = false;
-            this.sortInputs();
-        }
-        boolean canFunction = this.canFunction();
+
+        ProcessingRecipe recipe = this.findRecipe();
         boolean working = false;
-        for (int column = 0; column < this.getColumnCount(); column++) {
-            if (this.tickColumn(column, canFunction)) {
-                working = true;
+        if (recipe != null && this.canFunction()) {
+            ItemStack result = recipe.getResultItem(this.level.registryAccess());
+            int amount = Math.max(1, result.getCount());
+            if (this.canAccept(result, amount)) {
+                this.ticksRequired = Math.max(1, (int) Math.round(recipe.getTicks() / this.getTier().getSpeedMultiplier()));
+                this.energyPerTick = recipe.getEnergyPerTick();
+
+                // 1.21.1: Mekanism energy is a long, so no FloatingLong conversion is needed.
+                long charge = Math.min((long) this.energyPerTick, this.energyContainer.getEnergy());
+                if (charge > 0) {
+                    long paid = this.energyContainer.extract(charge, Action.EXECUTE, AutomationType.INTERNAL);
+                    if (paid > 0) {
+                        this.progress += (double) paid / (double) this.energyPerTick;
+                        working = true;
+                        if (this.progress >= this.ticksRequired) {
+                            this.progress = 0.0D;
+                            this.consumeInput();
+                            this.pushResult(result, amount);
+                        }
+                    }
+                }
+            } else {
+                this.progress = 0.0D;
             }
+        } else {
+            this.progress = 0.0D;
+            this.ticksRequired = 0;
+            this.energyPerTick = 0;
         }
         if (this.getActive() != working) {
             this.setActive(working);
@@ -530,7 +350,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         // TileEntityMekanism only ticks the frequency and upgrade components, so the ejector has to
         // be ticked explicitly, exactly like TileEntityConfigurableMachine does for Mekanism machines.
         // AE2: hand finished products to an adjacent ME network first (产物回网); whatever the
-        // network does not take stays in the output slots for the ejector below.
+        // network does not take stays in the output slot for the ejector below.
         Ae2Compat.drainOutput(this);
         if (this.ejectorComponent != null) {
             this.ejectorComponent.tickServer();
@@ -538,63 +358,13 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         return needsSync;
     }
 
-    /** How many parallel columns this machine has (3/5/7/9 by tier). */
-    public int getColumnCount() {
-        return Math.min(MAX_COLUMNS, this.getTier().getFactoryProcesses());
-    }
-
-    /**
-     * Runs one column for a single tick: finds a recipe for its input slot, pays the energy and
-     * advances its own progress. Every column is independent, so a factory works on up to nine
-     * different items at the same time - exactly like a Mekanism factory.
-     *
-     * @return whether this column did work this tick
-     */
-    private boolean tickColumn(int column, boolean canFunction) {
-        if (this.inputSlots == null || this.outputSlots == null
-                || column >= this.inputSlots.size() || column >= this.outputSlots.size()) {
-            return false;
-        }
-        BasicInventorySlot input = this.inputSlots.get(column);
-        BasicInventorySlot output = this.outputSlots.get(column);
-        ProcessingRecipe recipe = canFunction ? this.findRecipe(input.getStack()) : null;
-        if (recipe == null) {
-            this.progress[column] = 0.0D;
-            this.ticksRequired[column] = 0;
-            this.energyPerTick[column] = 0;
-            return false;
-        }
-        ItemStack result = recipe.getResultItem(this.level.registryAccess());
-        int amount = Math.max(1, result.getCount());
-        if (!this.canAccept(output, result, amount)) {
-            this.progress[column] = 0.0D;
-            return false;
-        }
-        this.ticksRequired[column] = Math.max(1, (int) Math.round(recipe.getTicks() / this.getTier().getSpeedMultiplier()));
-        this.energyPerTick[column] = recipe.getEnergyPerTick();
-        // 1.21.1: Mekanism energy is a long, so no FloatingLong conversion is needed.
-        long charge = Math.min((long) this.energyPerTick[column], this.energyContainer.getEnergy());
-        if (charge <= 0) {
-            return false;
-        }
-        long paid = this.energyContainer.extract(charge, Action.EXECUTE, AutomationType.INTERNAL);
-        if (paid <= 0) {
-            return false;
-        }
-        this.progress[column] += (double) paid / (double) this.energyPerTick[column];
-        if (this.progress[column] >= this.ticksRequired[column]) {
-            this.progress[column] = 0.0D;
-            // One operation eats exactly one ingredient and yields the recipe result.
-            this.consumeInput(input);
-            this.pushResult(output, result, amount);
-        }
-        return true;
-    }
-
-    /** First recipe matching {@code input}, or {@code null} when nothing can process it. */
     @Nullable
-    public ProcessingRecipe findRecipe(ItemStack input) {
-        if (this.level == null || input.isEmpty()) {
+    public ProcessingRecipe findRecipe() {
+        if (this.level == null || this.inputSlot == null) {
+            return null;
+        }
+        ItemStack input = this.inputSlot.getStack();
+        if (input.isEmpty()) {
             return null;
         }
         // 1.21.1 hands out RecipeHolders instead of bare recipes.
@@ -608,49 +378,33 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         return null;
     }
 
-    /** Recipe of the first non-empty input slot; used by the debug dump and the GUI. */
-    @Nullable
-    public ProcessingRecipe findRecipe() {
-        for (BasicInventorySlot slot : this.getInputSlots()) {
-            ProcessingRecipe recipe = this.findRecipe(slot.getStack());
-            if (recipe != null) {
-                return recipe;
-            }
-        }
-        return null;
-    }
-
-    private boolean canAccept(BasicInventorySlot output, ItemStack result, int amount) {
+    private boolean canAccept(ItemStack result, int amount) {
         if (result.isEmpty() || amount <= 0) {
             return false;
         }
         // With the AE output switch on, a connected network counts as free space, so the machine
-        // keeps running even while every output slot is full.
+        // keeps running even while the output slot is full.
         int remaining = amount - Ae2Compat.insert(this, result, amount, true);
         if (remaining <= 0) {
             return true;
         }
-        ItemStack rest = output.insertItem(result.copyWithCount(remaining), Action.SIMULATE, AutomationType.INTERNAL);
-        return rest.isEmpty();
+        return this.outputSlot.insertInternal(result.copyWithCount(remaining), Action.SIMULATE).getCount() <= 0;
     }
 
     /** Removes exactly one ingredient worth of items from the input slot (batch completion). */
-    /** Consumes exactly one ingredient from the slot the operation was started from. */
-    private void consumeInput(BasicInventorySlot slot) {
-        if (slot == null || slot.isEmpty()) {
-            return;
-        }
-        slot.extractItem(1, Action.EXECUTE, AutomationType.INTERNAL);
+    private void consumeInput() {
+        // One operation eats exactly one ingredient; the old code swallowed the whole stack.
+        this.inputSlot.extractItem(1, Action.EXECUTE, AutomationType.INTERNAL);
     }
 
     /**
      * Moves one finished batch into the output slot.
      */
-    private void pushResult(BasicInventorySlot output, ItemStack result, int amount) {
+    private void pushResult(ItemStack result, int amount) {
         // Products never touch the output slot when AE output is on and a network is reachable.
         int remaining = amount - Ae2Compat.insert(this, result, amount, false);
         if (remaining > 0) {
-            output.insertItem(result.copyWithCount(remaining), Action.EXECUTE, AutomationType.INTERNAL);
+            this.outputSlot.insertInternal(result.copyWithCount(remaining), Action.EXECUTE);
         }
         this.setChanged();
         if (remaining < amount) {
@@ -703,16 +457,17 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         CompoundTag tag = new CompoundTag();
         tag.put("Energy", this.energyContainer.serializeNBT(provider));
         ListTag slots = new ListTag();
-        for (BasicInventorySlot slot : this.getMachineSlots()) {
-            slots.add(slot.serializeNBT(provider));
-        }
+        slots.add(this.inputSlot.serializeNBT(provider));
+        slots.add(this.outputSlot.serializeNBT(provider));
         tag.put("Slots", slots);
         CompoundTag components = new CompoundTag();
         for (ITileComponent component : this.getComponents()) {
             component.write(components, provider);
         }
         tag.put("Components", components);
-        tag.put("ProcessingColumns", this.writeColumns());
+        tag.putDouble("ProcessingProgress", this.progress);
+        tag.putInt("ProcessingTicksRequired", this.ticksRequired);
+        tag.putInt("ProcessingEnergyPerTick", this.energyPerTick);
         tag.putBoolean("ProcessingAeOutput", this.aeOutput);
         tag.putInt("ControlType", this.getControlType().ordinal());
         tag.putBoolean("Active", this.getActive());
@@ -726,7 +481,9 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             return;
         }
         CompoundTag tag = upgrade.getTag();
-        this.readColumns(tag);
+        this.progress = tag.getDouble("ProcessingProgress");
+        this.ticksRequired = tag.getInt("ProcessingTicksRequired");
+        this.energyPerTick = tag.getInt("ProcessingEnergyPerTick");
         this.aeOutput = tag.getBoolean("ProcessingAeOutput");
         if (tag.contains("ControlType", Tag.TAG_INT)) {
             this.setControlType(IRedstoneControl.RedstoneControl.BY_ID.apply(tag.getInt("ControlType")));
@@ -735,7 +492,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             this.energyContainer.deserializeNBT(provider, tag.getCompound("Energy"));
         }
         ListTag slots = tag.getList("Slots", Tag.TAG_COMPOUND);
-        List<BasicInventorySlot> machine = this.getMachineSlots();
+        List<ProcessingSlot> machine = this.getMachineSlots();
         for (int i = 0; i < Math.min(slots.size(), machine.size()); i++) {
             machine.get(i).deserializeNBT(provider, slots.getCompound(i));
         }
@@ -750,23 +507,24 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     }
 
     /** The two machine slots in fixed order: input first, output second (save/upgrade order). */
-    public List<BasicInventorySlot> getMachineSlots() {
-        List<BasicInventorySlot> all = new ArrayList<>(this.getInputSlots().size() + this.getOutputSlots().size());
-        all.addAll(this.getInputSlots());
-        all.addAll(this.getOutputSlots());
-        return all;
+    public List<ProcessingSlot> getMachineSlots() {
+        return List.of(this.inputSlot, this.outputSlot);
     }
 
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        for (int i = 0; i < MAX_COLUMNS; i++) {
-            int column = i;
-            container.track(SyncableDouble.create(() -> this.progress[column], value -> this.progress[column] = value));
-            container.track(SyncableInt.create(() -> this.ticksRequired[column], value -> this.ticksRequired[column] = value));
-            container.track(SyncableInt.create(() -> this.energyPerTick[column], value -> this.energyPerTick[column] = value));
-        }
+        container.track(SyncableDouble.create(() -> this.progress, value -> this.progress = value));
+        container.track(SyncableInt.create(() -> this.ticksRequired, value -> this.ticksRequired = value));
+        container.track(SyncableInt.create(() -> this.energyPerTick, value -> this.energyPerTick = value));
         container.track(SyncableBoolean.create(() -> this.aeOutput, value -> this.aeOutput = value));
+        // The hidden overflow of the processing slots lives outside the ItemStack, so it has to be
+        // pushed to the client explicitly for the GUI to show the real stored amounts.
+        for (ProcessingSlot slot : this.getMachineSlots()) {
+            if (slot != null) {
+                container.track(SyncableInt.create(slot::getStoredCount, slot::setSyncedStoredCount));
+            }
+        }
     }
 
     /* ----------------------------------------------------------------- saving */
@@ -774,46 +532,18 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     @Override
     public void saveAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider provider) {
         super.saveAdditional(tag, provider);
-        tag.put("ProcessingColumns", this.writeColumns());
+        tag.putDouble("ProcessingProgress", this.progress);
+        tag.putInt("ProcessingTicksRequired", this.ticksRequired);
+        tag.putInt("ProcessingEnergyPerTick", this.energyPerTick);
         tag.putBoolean("ProcessingAeOutput", this.aeOutput);
-    }
-
-    /** Serialises the per column progress/energy state. */
-    private ListTag writeColumns() {
-        ListTag columns = new ListTag();
-        for (int i = 0; i < MAX_COLUMNS; i++) {
-            CompoundTag column = new CompoundTag();
-            column.putDouble("Progress", this.progress[i]);
-            column.putInt("Ticks", this.ticksRequired[i]);
-            column.putInt("Energy", this.energyPerTick[i]);
-            columns.add(column);
-        }
-        return columns;
-    }
-
-    /** Reads the per column state, falling back to the pre 2.0.3 single progress keys. */
-    private void readColumns(CompoundTag tag) {
-        if (tag.contains("ProcessingColumns", Tag.TAG_LIST)) {
-            ListTag columns = tag.getList("ProcessingColumns", Tag.TAG_COMPOUND);
-            for (int i = 0; i < Math.min(columns.size(), MAX_COLUMNS); i++) {
-                CompoundTag column = columns.getCompound(i);
-                this.progress[i] = column.getDouble("Progress");
-                this.ticksRequired[i] = column.getInt("Ticks");
-                this.energyPerTick[i] = column.getInt("Energy");
-            }
-            return;
-        }
-        if (tag.contains("ProcessingProgress", Tag.TAG_DOUBLE)) {
-            this.progress[0] = tag.getDouble("ProcessingProgress");
-            this.ticksRequired[0] = tag.getInt("ProcessingTicksRequired");
-            this.energyPerTick[0] = tag.getInt("ProcessingEnergyPerTick");
-        }
     }
 
     @Override
     public void loadAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider provider) {
         super.loadAdditional(tag, provider);
-        this.readColumns(tag);
+        this.progress = tag.getDouble("ProcessingProgress");
+        this.ticksRequired = tag.getInt("ProcessingTicksRequired");
+        this.energyPerTick = tag.getInt("ProcessingEnergyPerTick");
         this.aeOutput = tag.getBoolean("ProcessingAeOutput");
     }
 }

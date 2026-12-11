@@ -20,15 +20,6 @@ public interface AeOutputCapable {
     /** Slot holding the finished products; never {@code null} after construction (may be empty). */
     mekanism.common.inventory.slot.BasicInventorySlot getOutputSlot();
 
-    /**
-     * Every slot finished products may sit in. Machines with a whole row of output slots override
-     * this; the single slot default keeps the crystal multiplier unchanged.
-     */
-    default java.util.List<? extends BasicInventorySlot> getOutputSlots() {
-        BasicInventorySlot slot = this.getOutputSlot();
-        return slot == null ? java.util.List.of() : java.util.List.of(slot);
-    }
-
     /** Total items stored in the output slot. */
     int aeStoredCount();
 
