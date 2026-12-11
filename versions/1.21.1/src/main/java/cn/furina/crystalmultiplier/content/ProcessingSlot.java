@@ -71,8 +71,10 @@ public class ProcessingSlot extends BasicInventorySlot {
 
     @Override
     public boolean isItemValid(ItemStack stack) {
-        // Output slots are filled by the machine through insertItem(..., INTERNAL), never by hand.
-        return !this.output && (this.filter == null || this.filter.test(stack)) && super.isItemValid(stack);
+        // This is the item validator only. Whether something may enter from outside is decided by
+        // the canInsert predicate above, so an output slot still reports its product as valid -
+        // otherwise BasicInventorySlot#insertItem would refuse the machine's own INTERNAL insertion.
+        return (this.filter == null || this.filter.test(stack)) && super.isItemValid(stack);
     }
 
     @Override
