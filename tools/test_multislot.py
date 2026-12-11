@@ -136,7 +136,11 @@ def main():
 
         rcon = Rcon("127.0.0.1", 25575, "crystal123")
         print("connected")
-        base = (100, 100, 100)
+        import random
+        # near spawn: those chunks are ticked by the server anyway, so the hopper is guaranteed
+        # to run even if forceload behaves oddly on a headless server
+        seed = random.randint(8, 48)
+        base = (seed, 100, seed)
         try:
             rcon.cmd("forceload add %d %d %d %d" % (base[0] - 16, base[2] - 16, base[0] + 16, base[2] + 16))
             # forceload only takes effect on the next tick, otherwise setblock reports "not loaded"
@@ -150,8 +154,6 @@ def main():
             rcon.cmd("setblock %d %d %d minecraft:hopper[facing=down]" % (base[0], base[1] + 1, base[2]))
             rcon.cmd('data merge block %d %d %d {Items:[{Slot:0b,id:"minecraft:gold_ingot",Count:20b}]}'
                      % (base[0], base[1] + 1, base[2]))
-            hopper = rcon.cmd("data get block %d %d %d" % (base[0], base[1] + 1, base[2]))
-            print("hopper right after load:", hopper.strip()[:200])
             time.sleep(14)
             hopper = rcon.cmd("data get block %d %d %d" % (base[0], base[1] + 1, base[2]))
             print("hopper after 14s:", hopper.strip()[:200])

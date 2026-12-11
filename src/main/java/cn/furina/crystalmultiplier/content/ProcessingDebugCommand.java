@@ -1,0 +1,68 @@
+package cn.furina.crystalmultiplier.content;
+
+import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.event.RegisterCommandsEvent;
+
+/**
+ * Debug command used by the headless integration tests: it feeds a placed machine through the very
+ * same item handler a hopper or a pipe would use, then prints how the items ended up in the slots.
+ *
+ * <p>Only registered when {@code debugMode} is on, so it can never be used on a normal server.</p>
+ */
+public final class ProcessingDebugCommand {
+
+    private ProcessingDebugCommand() {
+    }
+
+    public static void register(RegisterCommandsEvent event) {
+        if (!CrystalMultiplierConfig.debugMode()) {
+            return;
+        }
+        CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
+        dispatcher.register(Commands.literal("crystal_debug")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("feed")
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 64))
+                                        .executes(context -> feed(context.getSource(),
+                                                BlockPosArgument.getLoadedBlockPos(context, "pos"),
+                                                IntegerArgumentType.getInteger(context, "count")))))));
+    }
+
+    private static int feed(CommandSourceStack source, BlockPos pos, int count) {
+        BlockEntity tile = source.getLevel().getBlockEntity(pos);
+        if (!(tile instanceof ProcessingMachineBlockEntity machine)) {
+            source.sendFailure(Component.literal("not a processing machine at " + pos));
+            return 0;
+        }
+        var handler = source.getLevel().getCapability(ForgeCapabilities.ITEM_HANDLER, pos, Direction.UP)
+                .resolve();
+        if (handler.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("no item handler on UP"), false);
+            return 0;
+        }
+        ItemStack stack = new ItemStack(Items.GOLD_INGOT, count);
+        ItemStack rest = handler.get().insertItem(0, stack, Action.EXECUTE);
+        StringBuilder line = new StringBuilder();
+        for (ProcessingSlot slot : machine.getInputSlots()) {
+            line.append(slot.getStack().getCount()).append(' ');
+        }
+        String summary = "inserted " + (count - rest.getCount()) + ", inputs=[" + line.toString().trim() + "]";
+        source.sendSuccess(() -> Component.literal(summary), false);
+        return count - rest.getCount();
+    }
+}

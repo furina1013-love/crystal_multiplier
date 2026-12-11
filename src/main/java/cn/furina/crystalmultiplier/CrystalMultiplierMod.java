@@ -214,6 +214,8 @@ public class CrystalMultiplierMod {
         // Addon crystals (lattra / redstone) have no datapack json: the recipe is generated at
         // reload time whenever the addon mod and its item are actually present.
         MinecraftForge.EVENT_BUS.addListener(CrystalMultiplierMod::onAddReloadListeners);
+        // Debug only: feeds a placed machine through the same item handler a hopper uses.
+        MinecraftForge.EVENT_BUS.addListener(cn.furina.crystalmultiplier.content.ProcessingDebugCommand::register);
     }
 
     private static void onAddReloadListeners(AddReloadListenerEvent event) {
