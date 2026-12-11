@@ -41,8 +41,8 @@ public class ProcessingSlot extends BasicInventorySlot {
                 // ingredient back out of an input slot.
                 (stack, type) -> output || type != AutomationType.EXTERNAL,
                 // Pipes may fill input slots; the validator decides what is accepted. Output slots
-                // are only ever filled by the machine itself.
-                (stack, type) -> !output,
+                // are only filled by the machine itself, which inserts with INTERNAL automation.
+                (stack, type) -> !output || type == AutomationType.INTERNAL,
                 BasicInventorySlot.alwaysTrue,
                 listener, x, y);
         this.capacity = capacity;
@@ -81,7 +81,9 @@ public class ProcessingSlot extends BasicInventorySlot {
 
     @Override
     public ItemStack insertItem(ItemStack stack, Action action, AutomationType automationType) {
-        if (this.output) {
+        // The machine itself inserts its products with INTERNAL; players and pipes never fill an
+        // output slot. Rejecting INTERNAL too used to make the machine unable to produce at all.
+        if (this.output && automationType != AutomationType.INTERNAL) {
             return stack;
         }
         int before = this.getStack().getCount();
