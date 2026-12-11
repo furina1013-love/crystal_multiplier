@@ -313,7 +313,6 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
 
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
         CrystalTier tier = this.getTier();
         int columns = tier.getFactoryProcesses();
         int firstX = baseX(tier);
@@ -323,19 +322,27 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         // All inputs first, then all outputs: the container order must match getMachineSlots(),
         // which the GUI uses to map a menu slot back to its stored count.
         for (int i = 0; i < columns; i++) {
-            ProcessingSlot input = ProcessingSlot.input(() -> tier.getOutputStackLimit(),
-                    this::canInsertInput, this::markSortPending, listener, firstX + i * step, INPUT_SLOT_Y);
-            this.inputSlots.add(input);
-            builder.addSlot(input);
+            this.inputSlots.add(ProcessingSlot.input(() -> tier.getOutputStackLimit(),
+                    this::canInsertInput, this::markSortPending, listener, firstX + i * step, INPUT_SLOT_Y));
         }
         for (int i = 0; i < columns; i++) {
-            ProcessingSlot output = ProcessingSlot.output(() -> tier.getOutputStackLimit(),
-                    listener, firstX + i * step, OUTPUT_SLOT_Y);
-            this.outputSlots.add(output);
-            builder.addSlot(output);
+            this.outputSlots.add(ProcessingSlot.output(() -> tier.getOutputStackLimit(),
+                    listener, firstX + i * step, OUTPUT_SLOT_Y));
+        }
+        // The side configuration must know the real slot lists, so it is built only now: Mekanism's
+        // slot helper asks for it while creating the slots, and an early call would register empty
+        // lists, leaving the machine without an item handler (no hopper, no pipe, no AE insertion).
+        this.setupComponents();
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        for (ProcessingSlot slot : this.inputSlots) {
+            builder.addSlot(slot);
+        }
+        for (ProcessingSlot slot : this.outputSlots) {
+            builder.addSlot(slot);
         }
         return builder.build();
     }
+
 
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
