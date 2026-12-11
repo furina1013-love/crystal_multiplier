@@ -21,36 +21,52 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class Rcon:
+    """Tiny RCON client.
+
+    One connection per command on purpose: a long reply is split over several packets and a shared
+    connection desyncs as soon as one reply is not fully drained.
+    """
+
     def __init__(self, host, port, password):
-        self.sock = socket.create_connection((host, port), timeout=10)
-        self.sock.sendall(self._packet(1, 3, password))
-        self._read()
+        self.host = host
+        self.port = port
+        self.password = password
+        self.cmd("list")  # fail fast when the server is not accepting connections yet
 
     @staticmethod
     def _packet(rid, kind, body):
         payload = struct.pack("<ii", rid, kind) + body.encode() + b"\x00\x00"
         return struct.pack("<i", len(payload)) + payload
 
-    def _read(self):
-        raw = self.sock.recv(4)
-        if len(raw) < 4:
-            return ""
-        length = struct.unpack("<i", raw)[0]
-        data = b""
-        while len(data) < length:
-            chunk = self.sock.recv(length - len(data))
-            if not chunk:
-                break
-            data += chunk
-        return data[8:].decode("utf-8", "replace")
-
     def cmd(self, command):
-        self.sock.sendall(self._packet(2, 2, command))
-        time.sleep(0.35)
-        return self._read()
+        sock = socket.create_connection((self.host, self.port), timeout=10)
+        try:
+            sock.sendall(self._packet(1, 3, self.password))
+            self._drain(sock)
+            sock.sendall(self._packet(2, 2, command))
+            return self._drain(sock)
+        finally:
+            sock.close()
 
-    def close(self):
-        self.sock.close()
+    @staticmethod
+    def _drain(sock):
+        chunks = []
+        while True:
+            header = sock.recv(4)
+            if len(header) < 4:
+                break
+            length = struct.unpack("<i", header)[0]
+            data = b""
+            while len(data) < length:
+                piece = sock.recv(length - len(data))
+                if not piece:
+                    break
+                data += piece
+            chunks.append(data[8:].decode("utf-8", "replace"))
+            # an empty body marks the end of the reply
+            if not data[8:]:
+                break
+        return "".join(chunks)
 
 
 def start_server(server, java_home, log_path):
@@ -113,9 +129,12 @@ def main():
             raise SystemExit("server did not start, see " + log_path)
 
         rcon = Rcon("127.0.0.1", 25575, "crystal123")
+        print("connected")
         base = (100, 100, 100)
         try:
-            rcon.cmd("forceload add %d %d %d %d" % (base[0] - 8, base[2] - 8, base[0] + 8, base[2] + 8))
+            rcon.cmd("forceload add %d %d %d %d" % (base[0] - 16, base[2] - 16, base[0] + 16, base[2] + 16))
+            # forceload only takes effect on the next tick, otherwise setblock reports "not loaded"
+            time.sleep(3)
             rcon.cmd("setblock %d %d %d minecraft:air" % base)
             rcon.cmd("setblock %d %d %d minecraft:air" % (base[0], base[1] + 1, base[2]))
             placed = rcon.cmd("setblock %d %d %d crystal_multiplier:processing_machine" % base)
@@ -141,9 +160,12 @@ def main():
                 raise SystemExit("FAIL: items are not spread evenly: " + str(counts))
             print("PASS multislot: %d input slots, counts=%s" % (len(counts), counts))
         finally:
-            rcon.cmd("forceload remove all")
-            rcon.cmd("stop")
-            rcon.close()
+            for command in ("forceload remove all", "stop"):
+                try:
+                    rcon.cmd(command)
+                except OSError:
+                    break
+            pass
 
         deadline = time.time() + 90
         while time.time() < deadline and process.poll() is None:
