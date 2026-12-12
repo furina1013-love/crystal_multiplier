@@ -3,6 +3,24 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 2.0.16 — 2026-12-12
+
+**删掉水晶增殖机的“按库存启停”。**
+
+这台机器本来就会在产物槽满时停下，AE 回网时也是网络满了就自然堵住；那套“监听网络库存、到阈值停、降到阈值再开”的
+机制只是多了一个窗口、四个按钮、四个同步字段和一段回差状态，实际用不上。
+
+- 删除 `StockWindow`（库存与网络设置窗口）和主界面的「库」按钮；
+- 删除菜单里的 4 个阈值按钮与 `step()` 辅助；
+- 删除侧面配置窗口里的库存开关按钮，`MachineToggleButton` 只保留 AE 输出一个开关；
+- 删除方块实体的 `stockStopEnabled/stockStopThreshold/stockStartEnabled/stockStartThreshold/stockPaused`
+  字段、读写、同步与升级数据里的对应键；
+- 删除语言文件里全部 22 个 `*stock*` 键（中英、两套源码树同步删除）；
+- 旧存档里的 `StockStop*` 键会被直接忽略，不会报错。
+
+**本地验证**：`check_java.py` 46 文件通过、1.21.1 Gradle 构建通过、`test_lang` / `test_assets` /
+`test_faces` / `test_processing_recipes` / `test_datapack_example` 全通过。
+
 ## 2.0.15 — 2026-12-12
 
 **处理机改成真正的“工厂”：每列一对槽位、升级卡生效、红石可控、配方可由数据包定义。**

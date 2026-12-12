@@ -89,14 +89,6 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     private boolean seedValid;
     /** Per-machine switch: hand every finished batch straight to an adjacent ME network. */
     private boolean aeOutput;
-    /** Per-machine stock control: stop crafting at or above {@code stockStopThreshold}. */
-    private boolean stockStopEnabled = true;
-    private int stockStopThreshold = 1000;
-    /** Per-machine stock control: only start crafting at or below {@code stockStartThreshold}. */
-    private boolean stockStartEnabled = true;
-    private int stockStartThreshold = 500;
-    /** Runtime hysteresis state: true while the stock control holds the machine paused. */
-    private boolean stockPaused;
     /** Last AE2 side that accepted output; a runtime hint only, never serialised. */
     private Direction aeSideHint;
     /** Game time of the last eject chime, so the sound keeps a minimum distance (not serialised). */
@@ -125,52 +117,6 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     @Override
     public boolean isAeOutputEnabled() {
         return this.aeOutput;
-    }
-
-    public boolean isStockStopEnabled() {
-        return this.stockStopEnabled;
-    }
-
-    public void setStockStopEnabled(boolean enabled) {
-        if (this.stockStopEnabled != enabled) {
-            this.stockStopEnabled = enabled;
-            this.markForSave();
-        }
-    }
-
-    public int getStockStopThreshold() {
-        return this.stockStopThreshold;
-    }
-
-    public void setStockStopThreshold(int threshold) {
-        int clamped = Math.max(1, threshold);
-        if (this.stockStopThreshold != clamped) {
-            this.stockStopThreshold = clamped;
-            this.markForSave();
-        }
-    }
-
-    public boolean isStockStartEnabled() {
-        return this.stockStartEnabled;
-    }
-
-    public void setStockStartEnabled(boolean enabled) {
-        if (this.stockStartEnabled != enabled) {
-            this.stockStartEnabled = enabled;
-            this.markForSave();
-        }
-    }
-
-    public int getStockStartThreshold() {
-        return this.stockStartThreshold;
-    }
-
-    public void setStockStartThreshold(int threshold) {
-        int clamped = Math.max(0, threshold);
-        if (this.stockStartThreshold != clamped) {
-            this.stockStartThreshold = clamped;
-            this.markForSave();
-        }
     }
 
     /** Side of the machine that last had a working ME network, or {@code null} when unknown. */
@@ -483,11 +429,6 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         return null;
     }
 
-    /**
-     * The per-machine stock gate. Both switches and thresholds live on the machine itself (synced
-     * through the container, saved with the tile), the watched item is always the recipe output.
-     * No reachable network means nothing to measure: the gate lets everything through.
-     */
     /** Interface surface for the AE2 output facade: the seed slot doubles as the input. */
     @Override
     public mekanism.common.inventory.slot.BasicInventorySlot getInputSlot() {
@@ -525,31 +466,8 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         return amount - remaining;
     }
 
-    private boolean stockGateAllows(ItemStack result) {
-        // One switch, two thresholds and a small hysteresis state: pause once the stock reaches the
-        // stop threshold, resume only after it dropped to the start threshold.
-        if (!this.stockStopEnabled) {
-            return true;
-        }
-        appeng.api.networking.IGrid grid = Ae2Compat.network(this);
-        if (grid == null) {
-            this.stockPaused = false;
-            return true;
-        }
-        long stored = Ae2Compat.storedAmount(this, result);
-        if (stored >= this.stockStopThreshold) {
-            this.stockPaused = true;
-        } else if (stored <= this.stockStartThreshold) {
-            this.stockPaused = false;
-        }
-        return !this.stockPaused;
-    }
-
     private boolean canAccept(ItemStack result, int amount) {
         if (result.isEmpty() || amount <= 0) {
-            return false;
-        }
-        if (!stockGateAllows(result)) {
             return false;
         }
         // With the AE output switch on, a connected network counts as free space, so the machine
@@ -648,10 +566,6 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         tag.putInt("CrystalItemsPerBatch", this.itemsPerBatch);
         tag.putBoolean("CrystalSeedValid", this.seedValid);
         tag.putBoolean("CrystalAeOutput", this.aeOutput);
-        tag.putBoolean("StockStop", this.stockStopEnabled);
-        tag.putInt("StockStopThreshold", this.stockStopThreshold);
-        tag.putBoolean("StockStart", this.stockStartEnabled);
-        tag.putInt("StockStartThreshold", this.stockStartThreshold);
         tag.putInt("ControlType", this.getControlType().ordinal());
         tag.putBoolean("Active", this.getActive());
         return new CrystalUpgradeData(tag);
@@ -671,10 +585,6 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         this.itemsPerBatch = tag.getInt("CrystalItemsPerBatch");
         this.seedValid = tag.getBoolean("CrystalSeedValid");
         this.aeOutput = tag.getBoolean("CrystalAeOutput");
-        this.stockStopEnabled = tag.getBoolean("StockStop");
-        this.stockStopThreshold = Math.max(1, tag.getInt("StockStopThreshold"));
-        this.stockStartEnabled = tag.getBoolean("StockStart");
-        this.stockStartThreshold = Math.max(0, tag.getInt("StockStartThreshold"));
         if (tag.contains("ControlType", Tag.TAG_INT)) {
             this.setControlType(IRedstoneControl.RedstoneControl.byIndexStatic(tag.getInt("ControlType")));
         }
@@ -705,10 +615,6 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         container.track(SyncableInt.create(() -> this.parallelism, value -> this.parallelism = value));
         container.track(SyncableInt.create(() -> this.itemsPerBatch, value -> this.itemsPerBatch = value));
         container.track(SyncableBoolean.create(() -> this.aeOutput, value -> this.aeOutput = value));
-        container.track(SyncableBoolean.create(() -> this.stockStopEnabled, value -> this.stockStopEnabled = value));
-        container.track(SyncableInt.create(() -> this.stockStopThreshold, value -> this.stockStopThreshold = value));
-        container.track(SyncableBoolean.create(() -> this.stockStartEnabled, value -> this.stockStartEnabled = value));
-        container.track(SyncableInt.create(() -> this.stockStartThreshold, value -> this.stockStartThreshold = value));
     }
 
     /* ----------------------------------------------------------------- saving */
@@ -723,10 +629,6 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         tag.putInt("CrystalItemsPerBatch", this.itemsPerBatch);
         tag.putBoolean("CrystalSeedValid", this.seedValid);
         tag.putBoolean("CrystalAeOutput", this.aeOutput);
-        tag.putBoolean("StockStop", this.stockStopEnabled);
-        tag.putInt("StockStopThreshold", this.stockStopThreshold);
-        tag.putBoolean("StockStart", this.stockStartEnabled);
-        tag.putInt("StockStartThreshold", this.stockStartThreshold);
     }
 
     @Override
@@ -739,9 +641,5 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         this.itemsPerBatch = tag.getInt("CrystalItemsPerBatch");
         this.seedValid = tag.getBoolean("CrystalSeedValid");
         this.aeOutput = tag.getBoolean("CrystalAeOutput");
-        this.stockStopEnabled = tag.getBoolean("StockStop");
-        this.stockStopThreshold = Math.max(1, tag.getInt("StockStopThreshold"));
-        this.stockStartEnabled = tag.getBoolean("StockStart");
-        this.stockStartThreshold = Math.max(0, tag.getInt("StockStartThreshold"));
     }
 }

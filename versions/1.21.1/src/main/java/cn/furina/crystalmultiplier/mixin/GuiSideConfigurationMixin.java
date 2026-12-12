@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Adds the per-machine switches (AE output / stock stop / stock start) to the side configuration
+ * Adds the per-machine switch (AE output) to the side configuration
  * window of the crystal multiplier (1.21.1: the constructor takes an extra SelectedWindowData).
  */
 @Mixin(value = GuiSideConfiguration.class, remap = false)
@@ -38,8 +38,6 @@ public abstract class GuiSideConfigurationMixin {
         try {
             ((CrystalChildAdder) (Object) this).crystal$addChild(
                     new MachineToggleButton(gui, 136, 24, machine, MachineToggleButton.Kind.AE_OUTPUT));
-            ((CrystalChildAdder) (Object) this).crystal$addChild(
-                    new MachineToggleButton(gui, 136, 42, machine, MachineToggleButton.Kind.STOCK));
         } catch (Throwable t) {
             LOGGER.warn("crystal_multiplier: could not add the per-machine buttons", t);
         }

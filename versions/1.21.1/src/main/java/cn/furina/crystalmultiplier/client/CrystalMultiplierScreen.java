@@ -48,12 +48,6 @@ public class CrystalMultiplierScreen extends GuiConfigurableTile<CrystalMultipli
         this.addRenderableWidget(new GuiVerticalPowerBar(this, this.tile.getEnergyContainer(), 164, 15));
         this.addRenderableWidget(new GuiEnergyTab(this, this.tile.getEnergyContainer(), this.tile::getActive));
         this.addRenderableWidget(new GuiProgress(this.tile::getScaledProgress, ProgressType.RIGHT, this, 52, 45));
-        this.addRenderableWidget(new mekanism.client.gui.element.button.MekanismButton(this, 6, 62, 18, 18,
-                Component.literal("库"), (element, mouseX, mouseY) -> {
-                    this.addWindow(new cn.furina.crystalmultiplier.client.gui.StockWindow(
-                            this, this.leftPos + 30, this.topPos + 20, this.tile));
-                    return true;
-                }));
     }
 
     @Override

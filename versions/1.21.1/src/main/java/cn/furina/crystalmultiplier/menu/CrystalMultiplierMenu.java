@@ -25,11 +25,6 @@ public class CrystalMultiplierMenu extends MekanismTileContainer<CrystalMultipli
 
     /** Button id of the "AE output" switch in the side configuration window. */
     public static final int BUTTON_TOGGLE_AE_OUTPUT = 1;
-    public static final int BUTTON_TOGGLE_STOCK_STOP = 2;
-    public static final int BUTTON_STOCK_STOP_UP = 3;
-    public static final int BUTTON_STOCK_STOP_DOWN = 4;
-    public static final int BUTTON_STOCK_START_UP = 5;
-    public static final int BUTTON_STOCK_START_DOWN = 6;
 
     /**
      * Server side handler for the GUI buttons. The AE switch sends the vanilla container button
@@ -41,36 +36,11 @@ public class CrystalMultiplierMenu extends MekanismTileContainer<CrystalMultipli
             this.tile.setAeOutput(!this.tile.isAeOutputEnabled());
             return true;
         }
-        if (id == BUTTON_TOGGLE_STOCK_STOP) {
-            this.tile.setStockStopEnabled(!this.tile.isStockStopEnabled());
-            return true;
-        }
-        if (id == BUTTON_STOCK_STOP_UP) {
-            this.tile.setStockStopThreshold(this.tile.getStockStopThreshold() + step());
-            return true;
-        }
-        if (id == BUTTON_STOCK_STOP_DOWN) {
-            this.tile.setStockStopThreshold(this.tile.getStockStopThreshold() - step());
-            return true;
-        }
-        if (id == BUTTON_STOCK_START_UP) {
-            this.tile.setStockStartThreshold(this.tile.getStockStartThreshold() + step());
-            return true;
-        }
-        if (id == BUTTON_STOCK_START_DOWN) {
-            this.tile.setStockStartThreshold(this.tile.getStockStartThreshold() - step());
-            return true;
-        }
         return super.clickMenuButton(player, id);
     }
 
     public CrystalMultiplierMenu(int id, Inventory inventory, CrystalMultiplierBlockEntity tile) {
         super(CrystalMultiplierMod.MULTIPLIER_CONTAINER, id, inventory, tile);
-    }
-
-    /** +-step for the stock thresholds: 100 below 1000, then 500 per click, then 1000. */
-    private static int step() {
-        return 100;
     }
 
     public List<CrystalSlot> getMachineSlots() {
