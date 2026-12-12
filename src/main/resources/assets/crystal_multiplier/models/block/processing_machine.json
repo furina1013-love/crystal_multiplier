@@ -1,9 +1,44 @@
 {
-  "parent": "crystal_multiplier:block/machine_base",
   "textures": {
+    "particle": "crystal_multiplier:block/machine/processing_side",
     "sides": "crystal_multiplier:block/machine/processing_side",
+    "front": "crystal_multiplier:block/machine/processing_front",
     "up": "crystal_multiplier:block/machine/processing_top",
-    "down": "crystal_multiplier:block/machine/processing_top",
-    "front": "crystal_multiplier:block/machine/processing_front"
-  }
+    "down": "crystal_multiplier:block/machine/processing_top"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#down"
+        },
+        "up": {
+          "texture": "#up",
+          "rotation": 180
+        },
+        "north": {
+          "texture": "#front"
+        },
+        "south": {
+          "texture": "#sides"
+        },
+        "west": {
+          "texture": "#sides"
+        },
+        "east": {
+          "texture": "#sides"
+        }
+      }
+    }
+  ]
 }
