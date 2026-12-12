@@ -111,13 +111,15 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         return switch (tier) {
             case BASIC -> 38;
             case ADVANCED -> 26;
-            default -> 19;
+            case ELITE -> 19;
+            // nine columns at 19 px would end at x=195 and spill out of the 176 px window
+            case ULTIMATE -> 16;
         };
     }
 
-    /** GUI width; the ultimate factory needs the extra 34 pixels Mekanism adds for nine columns. */
+    /** GUI width: the standard Mekanism machine window; the column pitch is tuned to fit. */
     public static int guiWidth(CrystalTier tier) {
-        return tier == CrystalTier.ULTIMATE ? 210 : 176;
+        return 176;
     }
 
     /** X of the progress arrow of one column. */
