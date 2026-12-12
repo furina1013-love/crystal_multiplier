@@ -11,10 +11,13 @@ import mekanism.common.tile.component.TileComponentUpgrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The single tier of the generic processing machine. Like the crystal multiplier it is a
@@ -46,4 +49,23 @@ public class ProcessingMachineBlock extends BlockTile<ProcessingMachineBlockEnti
     // CrystalMultiplierMod) + ProcessingMachineBlockEntity#getRedstoneLevel; no block side override
     // needed, BlockMekanism reads the tile directly.
 
+
+    /**
+     * Mining speed.
+     *
+     * <p>{@link mekanism.common.block.prefab.BlockTile#getDestroyProgress} asks Mekanism's security
+     * system first and returns {@code 0.0F} when the tile has no security component, which made this
+     * machine impossible to break. The vanilla formula is used instead, so the machine can always be
+     * mined - it has no owner and no access list.</p>
+     */
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos,
+                                       @Nullable BlockEntity tile) {
+        float hardness = state.getDestroySpeed(level, pos);
+        if (hardness == -1.0F) {
+            return 0.0F;
+        }
+        int divisor = player.hasCorrectToolForDrops(state) ? 30 : 100;
+        return player.getDestroySpeed(state) / hardness / (float) divisor;
+    }
 }

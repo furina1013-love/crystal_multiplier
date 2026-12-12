@@ -1,45 +1,9 @@
 {
-  "parent": "minecraft:block/block",
+  "parent": "crystal_multiplier:block/machine_base",
   "textures": {
-    "particle": "crystal_multiplier:block/machine/processing_side",
-    "sides": "crystal_multiplier:block/machine/processing_side",
-    "front": "crystal_multiplier:block/machine/processing_front",
-    "up": "crystal_multiplier:block/machine/processing_top",
-    "down": "crystal_multiplier:block/machine/processing_top"
-  },
-  "elements": [
-    {
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
-      "faces": {
-        "down": {
-          "texture": "#down"
-        },
-        "up": {
-          "texture": "#up",
-          "rotation": 180
-        },
-        "north": {
-          "texture": "#front"
-        },
-        "south": {
-          "texture": "#sides"
-        },
-        "west": {
-          "texture": "#sides"
-        },
-        "east": {
-          "texture": "#sides"
-        }
-      }
-    }
-  ]
+    "sides": "crystal_multiplier:block/machine/side_crystal_a",
+    "up": "crystal_multiplier:block/machine/side_crystal_b",
+    "down": "crystal_multiplier:block/machine/side_crystal_c",
+    "front": "crystal_multiplier:block/machine/basic_front"
+  }
 }

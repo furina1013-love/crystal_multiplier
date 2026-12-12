@@ -49,4 +49,23 @@ public class ProcessingMachineBlock extends BlockTile<ProcessingMachineBlockEnti
                 : 0;
     }
 
+
+    /**
+     * Mining speed.
+     *
+     * <p>{@link mekanism.common.block.prefab.BlockTile#getDestroyProgress} asks Mekanism's security
+     * system first and returns {@code 0.0F} when the tile has no security component, which made this
+     * machine impossible to break. The vanilla formula is used instead, so the machine can always be
+     * mined - it has no owner and no access list.</p>
+     */
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos,
+                                       @Nullable BlockEntity tile) {
+        float hardness = state.getDestroySpeed(level, pos);
+        if (hardness == -1.0F) {
+            return 0.0F;
+        }
+        int divisor = player.hasCorrectToolForDrops(state) ? 30 : 100;
+        return player.getDestroySpeed(state) / hardness / (float) divisor;
+    }
 }
