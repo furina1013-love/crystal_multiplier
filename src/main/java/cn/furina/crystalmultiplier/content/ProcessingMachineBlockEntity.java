@@ -263,14 +263,16 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     /**
      * Splits every input item evenly over the columns, like Mekanism's factory sorting.
      *
-     * <p>The plan is computed first and only applied when everything fits, so a full machine never
-     * loses an item. Items are spread as wide as possible (20 ingots over 3 columns become 7/7/6),
-     * not packed into as few slots as possible.</p>
+     * <p>Idempotent and cheap: it computes the wanted distribution and only rewrites the slots when
+     * the current one differs, so it can safely run every tick. Running it every tick also means
+     * the split works no matter how the items arrived - GUI click, shift click, hopper, pipe or
+     * AE - instead of relying on an insertion hook that some paths bypass.</p>
      */
     private void sortInputs() {
         if (this.sorting || this.inputSlots == null || this.inputSlots.isEmpty()) {
             return;
         }
+        int columns = Math.min(this.getColumnCount(), this.inputSlots.size());
         java.util.Map<net.minecraft.world.item.Item, Integer> totals = new java.util.LinkedHashMap<>();
         java.util.Map<net.minecraft.world.item.Item, ItemStack> prototypes = new java.util.LinkedHashMap<>();
         for (ProcessingSlot slot : this.inputSlots) {
@@ -278,15 +280,17 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
                 continue;
             }
             ItemStack stack = slot.getStack();
-            totals.merge(stack.getItem(), slot.getStack().getCount(), Integer::sum);
+            totals.merge(stack.getItem(), stack.getCount(), Integer::sum);
             prototypes.putIfAbsent(stack.getItem(), stack.copyWithCount(1));
         }
         if (totals.isEmpty()) {
             return;
         }
-        int columns = Math.min(this.getColumnCount(), this.inputSlots.size());
-        java.util.List<Integer> targets = new java.util.ArrayList<>();
-        java.util.List<ItemStack> amounts = new java.util.ArrayList<>();
+        // plan: item -> (slot index -> count)
+        java.util.Map<Integer, ItemStack> plan = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < this.inputSlots.size(); i++) {
+            plan.put(i, ItemStack.EMPTY);
+        }
         int next = 0;
         for (java.util.Map.Entry<net.minecraft.world.item.Item, Integer> entry : totals.entrySet()) {
             int remaining = entry.getValue();
@@ -295,9 +299,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
                 return;
             }
             int capacity = 64;
-            // as wide as possible, but never wider than what still holds all of it
-            int useSlots = Math.min(freeSlots, Math.min(remaining, Math.max(1, (remaining + capacity - 1) / capacity) * capacity / capacity * freeSlots));
-            useSlots = Math.min(freeSlots, remaining);
+            int useSlots = Math.min(freeSlots, remaining);
             while (useSlots > 1 && (long) useSlots * capacity < remaining) {
                 useSlots--;
             }
@@ -310,8 +312,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
                 if (share <= 0) {
                     share = Math.min(capacity, left);
                 }
-                targets.add(next + i);
-                amounts.add(prototypes.get(entry.getKey()).copyWithCount(share));
+                plan.put(next + i, prototypes.get(entry.getKey()).copyWithCount(share));
                 left -= share;
             }
             if (left > 0) {
@@ -319,18 +320,29 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             }
             next += useSlots;
         }
+        // already sorted?
+        boolean same = true;
+        for (int i = 0; i < this.inputSlots.size(); i++) {
+            ItemStack have = this.inputSlots.get(i).getStack();
+            ItemStack want = plan.get(i);
+            if (have.getCount() != want.getCount() || !ItemStack.isSameItemSameTags(have, want)) {
+                same = false;
+                break;
+            }
+        }
+        if (same) {
+            return;
+        }
         this.sorting = true;
         try {
-            for (ProcessingSlot slot : this.inputSlots) {
-                slot.setStack(ItemStack.EMPTY);
-            }
-            for (int i = 0; i < targets.size(); i++) {
-                this.inputSlots.get(targets.get(i)).insertItem(amounts.get(i), Action.EXECUTE, AutomationType.INTERNAL);
+            for (int i = 0; i < this.inputSlots.size(); i++) {
+                this.inputSlots.get(i).setStack(plan.get(i));
             }
         } finally {
             this.sorting = false;
         }
     }
+
 
 
     @Override
@@ -526,10 +538,9 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         if (this.configComponent == null) {
             this.setupComponents();
         }
-        if (this.sortPending) {
-            this.sortPending = false;
-            this.sortInputs();
-        }
+        // Cheap and idempotent; see sortInputs(). Running it unconditionally makes the split work
+        // for every insertion path instead of only the ones that fire a hook.
+        this.sortInputs();
         boolean canFunction = MekanismUtils.canFunction(this);
         boolean working = false;
         for (int column = 0; column < this.getColumnCount(); column++) {
