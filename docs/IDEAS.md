@@ -71,16 +71,15 @@ Mek 机器挖掉会把内容存进物品 NBT，再放下能恢复。现在应该
 ### B1. 删掉动态贴图死代码
 `client/RandomSideTextures.java`、`client/SideFaceAssignment.java` 已经不注册了（动态贴图有问题，2.0.13 改回静态）。
 留着的唯一作用是让读代码的人困惑。**建议直接删**，并在 CHANGELOG 写一句。
-- 风险：零（确认没有引用即可，`grep -r RandomSideTextures`）。
+- 风险：零（已确认：除自身文件外没有任何引用，两个源码树都没有）。
 
 ### B2. 库存阈值 GUI 加数字输入
 现在阈值靠按钮加减，跨度大时很烦。加一个可输入文本框（1–64×N）。
 - 风险：低。
 
-### B3. 增殖机也补 `Attributes.SECURITY`？
-如果 `CrystalMultiplierBlockEntity` 也是 Mek 机器（`TileEntityMekanism`），它可能同样缺 SECURITY 属性。
-挖不动的问题理论上也可能出现在增殖机上——**先去确认**，缺就补，和 2.0.14 一样一行。
-- 风险：零。
+### B3. 增殖机的 `Attributes.SECURITY` —— 已确认都有，不用改
+已核对：6 个机器方块类型的 builder 全部含 `INVENTORY / ACTIVE / REDSTONE / SECURITY`，
+2.0.14 补的就是处理机那三档，增殖机四档本来就有。此条可划掉。
 
 ### B4. AE 输出策略（参考 Productive Bees）
 Productive Bees 的「输出到 AE」是可配置的：优先回网、网满则留在本地、可指定网络方向。
