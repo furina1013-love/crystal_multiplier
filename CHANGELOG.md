@@ -3,6 +3,28 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 2.0.14 — 2026-12-12
+
+**按 Mekanism 机器（以及 Mekanism-Extras 那种多等级机器）的标准做法重做处理机的配置与安全。**
+
+- **侧面配置终于有输入输出了**。之前是自己调 `ConfigInfo#addSlotInfo` 手工注册，GUI 读不到
+  INPUT/OUTPUT 项。现在和 Mek 的工厂一样，用官方的
+  `TileComponentConfig#setupItemIOConfig(inputSlots, outputSlots, energySlot, false)` 一次注册，
+  默认侧面也是官方那套（除背面外全是输入，产物从背面出）。
+- **补上充电槽**。官方 helper 需要一个真实的能量槽（传 null 会 NPE，这也是之前只能手写的原因），
+  现在像 Mek 机器一样有 `EnergyInventorySlot.fillOrConvert(...)`，位置 (7,13)，还能顺手给物品充电。
+- **挖不动：补 `Attributes.SECURITY`**。Mek 的机器都带这个属性，`BlockTile#getDestroyProgress`
+  会先做 `ISecurityUtils.canAccess` 判定，没有安全组件的方块直接返回 0（完全挖不动）。
+  另外保留了 2.0.12 的 `getDestroyProgress` 覆写作为兜底，保证任何情况下都能挖。
+- **槽位起点修正**：容器里机器槽永远排在最前（tile 先注册，玩家背包后追加），
+  `getMachineSlotStart()` 直接返回 0，不再用会随槽位数变化的减法。
+
+**本地验证**（不再消耗 CI）：`tools/check_java.py` 47 个文件类型检查通过，
+`tools/test_assets.py` 两套资源树通过，1.21.1 Gradle 构建通过。
+
+**新增脚本**：`tools/patches/p_2_0_14_factory_config.py`、`p_2_0_14_slot_start.py`、
+`p_2_0_14_energy_slot.py`。
+
 ## 2.0.13 — 2026-12-12
 
 **处理机改回自己的贴图。**

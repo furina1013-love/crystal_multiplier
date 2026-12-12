@@ -99,6 +99,7 @@ public class CrystalMultiplierMod {
                         Attributes.INVENTORY,
                         Attributes.ACTIVE,
                         Attributes.REDSTONE,
+                        Attributes.SECURITY,
                         new AttributeStateFacing(),
                         new AttributeTier<>(tier),
                         new AttributeUpgradeable(() -> TIER_BLOCKS.get(slot + 1))
@@ -108,6 +109,7 @@ public class CrystalMultiplierMod {
                         Attributes.INVENTORY,
                         Attributes.ACTIVE,
                         Attributes.REDSTONE,
+                        Attributes.SECURITY,
                         new AttributeStateFacing(),
                         new AttributeTier<>(tier)
                 };
@@ -155,6 +157,7 @@ public class CrystalMultiplierMod {
                         Attributes.INVENTORY,
                         Attributes.ACTIVE,
                         Attributes.REDSTONE,
+                        Attributes.SECURITY,
                         new AttributeStateFacing(),
                         new AttributeTier<>(tier),
                         new AttributeUpgradeable(() -> PROCESSING_BLOCKS.get(slot + 1))
@@ -164,6 +167,7 @@ public class CrystalMultiplierMod {
                         Attributes.INVENTORY,
                         Attributes.ACTIVE,
                         Attributes.REDSTONE,
+                        Attributes.SECURITY,
                         new AttributeStateFacing(),
                         new AttributeTier<>(tier)
                 };

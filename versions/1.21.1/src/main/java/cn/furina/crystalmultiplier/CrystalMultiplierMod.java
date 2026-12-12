@@ -115,6 +115,7 @@ public class CrystalMultiplierMod {
                         Attributes.INVENTORY,
                         Attributes.ACTIVE,
                         Attributes.REDSTONE,
+                        Attributes.SECURITY,
                         // Required for comparator output: BlockMekanism#hasAnalogOutputSignal only asks
                         // the tile when the block carries Attributes.COMPARATOR.
                         Attributes.COMPARATOR,
@@ -127,6 +128,7 @@ public class CrystalMultiplierMod {
                         Attributes.INVENTORY,
                         Attributes.ACTIVE,
                         Attributes.REDSTONE,
+                        Attributes.SECURITY,
                         Attributes.COMPARATOR,
                         new AttributeStateFacing(),
                         new AttributeTier<>(tier)
@@ -182,6 +184,7 @@ public class CrystalMultiplierMod {
                         Attributes.INVENTORY,
                         Attributes.ACTIVE,
                         Attributes.REDSTONE,
+                        Attributes.SECURITY,
                         Attributes.COMPARATOR,
                         new AttributeStateFacing(),
                         new AttributeTier<>(tier),
@@ -192,6 +195,7 @@ public class CrystalMultiplierMod {
                         Attributes.INVENTORY,
                         Attributes.ACTIVE,
                         Attributes.REDSTONE,
+                        Attributes.SECURITY,
                         Attributes.COMPARATOR,
                         new AttributeStateFacing(),
                         new AttributeTier<>(tier)

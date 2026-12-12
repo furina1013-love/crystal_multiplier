@@ -43,9 +43,15 @@ public class ProcessingMachineMenu extends MekanismTileContainer<ProcessingMachi
         return this.tile.getMachineSlots();
     }
 
-    /** Index of the first machine slot in {@link #slots}. Works for both the server and the client. */
+    /**
+     * Index of the first machine slot in {@link #slots}.
+     *
+     * <p>The tile registers its slots first and {@code MekanismTileContainer} appends the 36 player
+     * slots afterwards, so the machine slots always start at 0 - no arithmetic needed (the old
+     * subtraction broke as soon as the machine gained its charging slot).</p>
+     */
     public int getMachineSlotStart() {
-        return this.slots.size() - 36 - this.getMachineSlots().size();
+        return 0;
     }
 
     public int getStoredCount(int machineIndex) {

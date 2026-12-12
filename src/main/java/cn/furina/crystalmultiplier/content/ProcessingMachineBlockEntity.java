@@ -17,6 +17,7 @@ import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.slot.BasicInventorySlot;
+import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
 import mekanism.common.inventory.container.sync.SyncableDouble;
@@ -128,6 +129,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     }
 
     private MachineEnergyContainer<ProcessingMachineBlockEntity> energyContainer;
+    /** Charging slot, the same one every Mekanism machine has. */
+    private EnergyInventorySlot energySlot;
     private TileComponentConfig configComponent;
     private TileComponentEjector ejectorComponent;
 
@@ -366,6 +369,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         // The side configuration must know the real slot lists, so it is built only now: Mekanism's
         // slot helper asks for it while creating the slots, and an early call would register empty
         // lists, leaving the machine without an item handler (no hopper, no pipe, no AE insertion).
+        this.energySlot = EnergyInventorySlot.fillOrConvert(this.energyContainer,
+                this::getLevel, listener, 7, 13);
         this.setupComponents();
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
         for (ProcessingSlot slot : this.inputSlots) {
@@ -374,6 +379,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         for (ProcessingSlot slot : this.outputSlots) {
             builder.addSlot(slot);
         }
+        builder.addSlot(this.energySlot);
         return builder.build();
     }
 
@@ -407,19 +413,13 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         if (this.configComponent == null) {
             this.configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY);
         }
-        if (!this.itemConfigReady && this.inputSlots != null && !this.inputSlots.isEmpty()) {
-            ConfigInfo itemConfig = this.configComponent.getConfig(TransmissionType.ITEM);
-            if (itemConfig != null) {
-                // Same registration as a Mekanism factory, by hand because the official
-                // setupItemIOConfig helper needs an energy slot this machine does not have.
-                itemConfig.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, new ArrayList<>(this.getInputSlots())));
-                itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, new ArrayList<>(this.getOutputSlots())));
-                // Inputs on every face except the back, products leave through the back.
-                for (RelativeSide side : RelativeSide.values()) {
-                    itemConfig.setDataType(side == RelativeSide.BACK ? DataType.OUTPUT : DataType.INPUT, side);
-                }
-                itemConfig.setEjecting(true);
-            }
+        if (!this.itemConfigReady && this.inputSlots != null && !this.inputSlots.isEmpty()
+                && this.energySlot != null) {
+            // Exactly what a Mekanism factory does: one call builds the INPUT, OUTPUT and ENERGY
+            // entries the side configuration window lists, and sets the default sides
+            // (inputs everywhere but the back, products out of the back).
+            this.configComponent.setupItemIOConfig(new ArrayList<>(this.getInputSlots()),
+                    new ArrayList<>(this.getOutputSlots()), this.energySlot, false);
             this.itemConfigReady = true;
         }
         if (!this.energyConfigReady && this.energyContainer != null) {
