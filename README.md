@@ -137,6 +137,37 @@
 - 默认包含：赛特斯石英水晶、充能赛特斯石英水晶、福鲁伊克斯水晶（AE2）；红石水晶（AppliedFlux，模组存在时）、拉特拉水晶（ExtendedAE Plus，模组存在时）。
 - 1.20.1 的 ExtendedAE（modid `expatternprovider`）**没有** `entro_crystal`，因此原版安特罗配方在 1.20.1 不存在；如需可自行添加同名配方 JSON。
 
+## 处理机配方（数据包自定义）
+
+通用处理机（`crystal_multiplier:processing_machine` 及其三个升级档）的配方完全由数据包驱动，
+类型是 `crystal_multiplier:processing`，一个输入换一个产物：
+
+```json
+{
+  "type": "crystal_multiplier:processing",
+  "input": { "item": "minecraft:cobblestone" },
+  "result": { "item": "minecraft:gravel", "count": 1 },
+  "energy_per_tick": 20,
+  "ticks": 60
+}
+```
+
+- `input` 可以是物品、标签（`{"tag": "forge:ores/iron"}`）或数组；
+- `energy_per_tick` 与 `ticks` 可省略，默认 40 与 100；
+- 每列独立：一列一个输入槽、一个输出槽、一条进度，和 Mek 工厂完全一致（不再自动把物品平均分配到各列）；
+- 速度卡把每列耗时减半、耗电翻倍；能量卡提升缓存与输入速率。
+
+存放位置：
+
+| 版本 | 目录 |
+| --- | --- |
+| 1.20.1 | `data/<你的命名空间>/recipes/processing/*.json` |
+| 1.21.1 | `data/<你的命名空间>/recipe/processing/*.json`（1.21 起单数目录） |
+
+注意 1.21.1 的 `result` 用的是新版 `ItemStack` 编码，键名是 `id` 而不是 `item`：
+`{"id": "minecraft:gravel", "count": 1}`。两个可直接放进 `datapacks/` 的示例包在
+`docs/datapack_example/1.20.1` 与 `docs/datapack_example/1.21.1`。
+
 ## 实际数字（赛特斯石英：200 FE/t、200 ticks、每次 2 个；基础档 64 颗种子 = 4 条并行）
 
 | 升级卡 | 并行条数 | 每批次产出 | 单批耗时 | 每 tick 耗能 | FE/颗 |

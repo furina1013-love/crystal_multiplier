@@ -1,0 +1,7 @@
+{
+  "type": "crystal_multiplier:processing",
+  "input": { "item": "minecraft:cobblestone" },
+  "result": { "item": "minecraft:gravel", "count": 1 },
+  "energy_per_tick": 20,
+  "ticks": 60
+}

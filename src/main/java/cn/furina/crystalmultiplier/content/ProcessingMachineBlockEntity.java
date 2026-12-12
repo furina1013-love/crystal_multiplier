@@ -5,6 +5,7 @@ import cn.furina.crystalmultiplier.compat.ae2.Ae2Compat;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.Action;
+import mekanism.api.Upgrade;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.providers.IBlockProvider;
@@ -113,14 +114,13 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             case BASIC -> 38;
             case ADVANCED -> 26;
             case ELITE -> 19;
-            // nine columns at 19 px would end at x=195 and spill out of the 176 px window
-            case ULTIMATE -> 16;
+            case ULTIMATE -> 19;
         };
     }
 
-    /** GUI width: the standard Mekanism machine window; the column pitch is tuned to fit. */
+    /** GUI width: Mekanism widens the ultimate factory by 34 px, and nine columns need it. */
     public static int guiWidth(CrystalTier tier) {
-        return 176;
+        return tier == CrystalTier.ULTIMATE ? 210 : 176;
     }
 
     /** X of the progress arrow of one column. */
@@ -221,16 +221,6 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
 
     /* ------------------------------------------------------ input filter / split */
 
-    /** Set when a player or a pipe put something into an input slot; the split runs next tick. */
-    private boolean sortPending;
-    private boolean sorting;
-
-    private void markSortPending() {
-        if (!this.sorting) {
-            this.sortPending = true;
-        }
-    }
-
     /**
      * Input filter, exactly like a Mekanism factory: only items this machine has a recipe for, and
      * only while the product can still leave the machine. That is what makes the machine block
@@ -263,91 +253,6 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         return Ae2Compat.insert(this, result, amount, true) >= amount;
     }
 
-    /**
-     * Splits every input item evenly over the columns, like Mekanism's factory sorting.
-     *
-     * <p>Idempotent and cheap: it computes the wanted distribution and only rewrites the slots when
-     * the current one differs, so it can safely run every tick. Running it every tick also means
-     * the split works no matter how the items arrived - GUI click, shift click, hopper, pipe or
-     * AE - instead of relying on an insertion hook that some paths bypass.</p>
-     */
-    private void sortInputs() {
-        if (this.sorting || this.inputSlots == null || this.inputSlots.isEmpty()) {
-            return;
-        }
-        int columns = Math.min(this.getColumnCount(), this.inputSlots.size());
-        java.util.Map<net.minecraft.world.item.Item, Integer> totals = new java.util.LinkedHashMap<>();
-        java.util.Map<net.minecraft.world.item.Item, ItemStack> prototypes = new java.util.LinkedHashMap<>();
-        for (ProcessingSlot slot : this.inputSlots) {
-            if (slot.isEmpty()) {
-                continue;
-            }
-            ItemStack stack = slot.getStack();
-            totals.merge(stack.getItem(), stack.getCount(), Integer::sum);
-            prototypes.putIfAbsent(stack.getItem(), stack.copyWithCount(1));
-        }
-        if (totals.isEmpty()) {
-            return;
-        }
-        // plan: item -> (slot index -> count)
-        java.util.Map<Integer, ItemStack> plan = new java.util.LinkedHashMap<>();
-        for (int i = 0; i < this.inputSlots.size(); i++) {
-            plan.put(i, ItemStack.EMPTY);
-        }
-        int next = 0;
-        for (java.util.Map.Entry<net.minecraft.world.item.Item, Integer> entry : totals.entrySet()) {
-            int remaining = entry.getValue();
-            int freeSlots = columns - next;
-            if (freeSlots <= 0) {
-                return;
-            }
-            int capacity = 64;
-            int useSlots = Math.min(freeSlots, remaining);
-            while (useSlots > 1 && (long) useSlots * capacity < remaining) {
-                useSlots--;
-            }
-            if ((long) useSlots * capacity < remaining) {
-                return;
-            }
-            int left = remaining;
-            for (int i = 0; i < useSlots && left > 0; i++) {
-                int share = Math.min(capacity, left / (useSlots - i));
-                if (share <= 0) {
-                    share = Math.min(capacity, left);
-                }
-                plan.put(next + i, prototypes.get(entry.getKey()).copyWithCount(share));
-                left -= share;
-            }
-            if (left > 0) {
-                return;
-            }
-            next += useSlots;
-        }
-        // already sorted?
-        boolean same = true;
-        for (int i = 0; i < this.inputSlots.size(); i++) {
-            ItemStack have = this.inputSlots.get(i).getStack();
-            ItemStack want = plan.get(i);
-            if (have.getCount() != want.getCount() || !ItemStack.isSameItemSameTags(have, want)) {
-                same = false;
-                break;
-            }
-        }
-        if (same) {
-            return;
-        }
-        this.sorting = true;
-        try {
-            for (int i = 0; i < this.inputSlots.size(); i++) {
-                this.inputSlots.get(i).setStack(plan.get(i));
-            }
-        } finally {
-            this.sorting = false;
-        }
-    }
-
-
-
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         CrystalTier tier = this.getTier();
@@ -360,7 +265,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         // which the GUI uses to map a menu slot back to its stored count.
         for (int i = 0; i < columns; i++) {
             this.inputSlots.add(ProcessingSlot.input(() -> tier.getOutputStackLimit(),
-                    this::canInsertInput, this::markSortPending, listener, firstX + i * step, INPUT_SLOT_Y));
+                    this::canInsertInput, null, listener, firstX + i * step, INPUT_SLOT_Y));
         }
         for (int i = 0; i < columns; i++) {
             this.outputSlots.add(ProcessingSlot.output(() -> tier.getOutputStackLimit(),
@@ -538,9 +443,10 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         if (this.configComponent == null) {
             this.setupComponents();
         }
-        // Cheap and idempotent; see sortInputs(). Running it unconditionally makes the split work
-        // for every insertion path instead of only the ones that fire a hook.
-        this.sortInputs();
+        // The redstone flag is normally refreshed from BlockTile#neighborChanged; doing it here too
+        // means a machine that was loaded with a signal already applied still sees it on tick one.
+        this.updatePower();
+        this.refreshEnergyUpgrades();
         boolean canFunction = MekanismUtils.canFunction(this);
         boolean working = false;
         for (int column = 0; column < this.getColumnCount(); column++) {
@@ -565,6 +471,27 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         Ae2Compat.drainOutput(this);
         if (this.ejectorComponent != null) {
             this.ejectorComponent.tickServer();
+        }
+    }
+
+    /** Installed speed cards, capped so the shift above cannot overflow. */
+    private int speedUpgrades() {
+        return this.supportsUpgrades() ? Math.min(8, this.getComponent().getUpgrades(Upgrade.SPEED)) : 0;
+    }
+
+    /** Last energy card count we applied, so the buffer is only recalculated when it changes. */
+    private int lastEnergyUpgrades = -1;
+
+    /** Energy cards raise the buffer and the input rate; Mekanism does the maths for us. */
+    private void refreshEnergyUpgrades() {
+        if (!this.supportsUpgrades() || this.energyContainer == null) {
+            return;
+        }
+        int energy = this.getComponent().getUpgrades(Upgrade.ENERGY);
+        if (energy != this.lastEnergyUpgrades) {
+            this.lastEnergyUpgrades = energy;
+            this.energyContainer.updateMaxEnergy();
+            this.energyContainer.updateEnergyPerTick();
         }
     }
 
@@ -600,8 +527,13 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             this.progress[column] = 0.0D;
             return false;
         }
-        this.ticksRequired[column] = Math.max(1, (int) Math.round(recipe.getTicks() / this.getTier().getSpeedMultiplier()));
-        this.energyPerTick[column] = recipe.getEnergyPerTick();
+        int speed = this.speedUpgrades();
+        int baseTicks = Math.max(1, (int) Math.round(recipe.getTicks() / this.getTier().getSpeedMultiplier()));
+        // Each speed card halves the work time and doubles the draw, like Mekanism's own machines:
+        // the batch still costs the same total energy, it just finishes sooner.
+        this.ticksRequired[column] = Math.max(1, baseTicks >> speed);
+        long draw = (long) recipe.getEnergyPerTick() << speed;
+        this.energyPerTick[column] = (int) Math.min(Integer.MAX_VALUE, draw);
         int charge = (int) Math.min(this.energyPerTick[column], this.energyContainer.getEnergy().getValue());
         if (charge <= 0) {
             return false;

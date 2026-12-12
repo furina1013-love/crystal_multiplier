@@ -3,6 +3,27 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 2.0.15 — 2026-12-12
+
+**处理机改成真正的“工厂”：每列一对槽位、升级卡生效、红石可控、配方可由数据包定义。**
+
+- **每列独立，不再平分**。删掉了每 tick 把输入槽物品平均分摊到各列的逻辑（`sortInputs`）。
+  现在和 Mek 工厂一致：一列一个输入槽、一个输出槽、一条进度，塞进哪一列就由哪一列处理。
+- **对齐槽位**。终极档的 GUI 宽度改成 Mek 工厂真实的 210 px（原来硬塞在 176 px 里，
+  第 9 列会压到能量条上），列间距 19 px，输入/输出槽与进度箭头全部对齐。
+- **升级卡生效**。速度卡：每张让该列耗时减半、耗电翻倍（总能耗不变，只是更快）；
+  能量卡：通过 `MachineEnergyContainer#updateMaxEnergy/updateEnergyPerTick` 提升缓存与输入速率。
+  之前机器虽然有升级页，但卡片插进去没有任何效果。
+- **红石控制**。每 tick 开头调用 `updatePower()` 刷新红石状态，再走 `canFunction`；
+  侧面的红石标签页（忽略 / 高电平 / 低电平 / 脉冲）现在真的会停/启机器。
+- **数据包自定义配方**。`crystal_multiplier:processing` 序列化器本来就在，但没有任何示例与文档；
+  现在补了 `docs/datapack_example/1.20.1` 与 `docs/datapack_example/1.21.1` 两个可直接丢进
+  `datapacks/` 的示例包、README 说明，以及 `tools/test_datapack_example.py`（CI 已接）。
+- **挖掉不保留库存**。破坏机器时内容直接消失，不做 NBT 保留（按需求）。
+
+**本地验证**：`check_java.py` 47 文件通过、1.21.1 Gradle 构建通过、`test_assets` /
+`test_datapack_example` / `test_lang` / `test_faces` / `test_processing_recipes` 全通过。
+
 ## 2.0.14 — 2026-12-12
 
 **按 Mekanism 机器（以及 Mekanism-Extras 那种多等级机器）的标准做法重做处理机的配置与安全。**

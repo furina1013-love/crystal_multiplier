@@ -67,6 +67,9 @@ jobs:
         if: matrix.set == '1.20.1'
         run: python3 tools/test_processing_recipes.py
 
+      - name: Datapack example
+        run: python3 tools/test_datapack_example.py
+
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
