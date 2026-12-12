@@ -142,6 +142,29 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
                         + "  input=" + input);
             }
         }
+
+        CrystalMultiplierDebug.section("processing machine layout");
+        for (CrystalTier tier : CrystalTier.values()) {
+            int columns = tier.getFactoryProcesses();
+            StringBuilder inputs = new StringBuilder();
+            StringBuilder arrows = new StringBuilder();
+            for (int i = 0; i < columns; i++) {
+                inputs.append(ProcessingMachineBlockEntity.baseX(tier) + i * ProcessingMachineBlockEntity.baseXMult(tier))
+                        .append(i + 1 < columns ? ", " : "");
+                arrows.append(ProcessingMachineBlockEntity.progressX(tier, i)).append(i + 1 < columns ? ", " : "");
+            }
+            CrystalMultiplierDebug.line("- " + tier.getSerializedName()
+                    + ": columns=" + columns
+                    + "  gui=" + ProcessingMachineBlockEntity.guiWidth(tier) + "x166"
+                    + "  inputY=" + ProcessingMachineBlockEntity.INPUT_SLOT_Y
+                    + "  outputY=" + ProcessingMachineBlockEntity.OUTPUT_SLOT_Y
+                    + "  arrowY=" + ProcessingMachineBlockEntity.PROGRESS_Y);
+            CrystalMultiplierDebug.line("    slot x = [" + inputs + "]");
+            CrystalMultiplierDebug.line("    arrow x = [" + arrows + "]");
+        }
+        CrystalMultiplierDebug.line("- input filter: only items with a processing recipe whose product fits");
+        CrystalMultiplierDebug.line("- sorting: every tick, items are spread evenly over the columns");
+        CrystalMultiplierDebug.line("- side config: item INPUT on every face except BACK, OUTPUT on BACK");
         CrystalMultiplierDebug.section("machine crafting recipes");
         for (Recipe<?> recipe : all) {
             String id = recipe.getId().toString();

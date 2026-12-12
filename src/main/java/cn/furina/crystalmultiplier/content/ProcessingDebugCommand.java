@@ -33,12 +33,51 @@ public final class ProcessingDebugCommand {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
         dispatcher.register(Commands.literal("crystal_debug")
                 .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("machine")
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .executes(context -> describe(context.getSource(),
+                                        BlockPosArgument.getLoadedBlockPos(context, "pos")))))
                 .then(Commands.literal("feed")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .then(Commands.argument("count", IntegerArgumentType.integer(1, 64))
                                         .executes(context -> feed(context.getSource(),
                                                 BlockPosArgument.getLoadedBlockPos(context, "pos"),
                                                 IntegerArgumentType.getInteger(context, "count")))))));
+    }
+
+    /**
+     * Writes the state of one placed machine into {@code config/crystal_multiplier-debug.txt} and
+     * repeats it in chat: columns, per-column progress/energy, every slot and the AE switch. This is
+     * the in-game counterpart of the headless tests, without needing a server run.
+     */
+    private static int describe(CommandSourceStack source, BlockPos pos) {
+        BlockEntity tile = source.getLevel().getBlockEntity(pos);
+        if (!(tile instanceof ProcessingMachineBlockEntity machine)) {
+            source.sendFailure(Component.literal("not a processing machine at " + pos));
+            return 0;
+        }
+        CrystalMultiplierDebug.section("machine at " + pos + " (" + machine.getTier().getSerializedName() + ")");
+        CrystalMultiplierDebug.line("- columns=" + machine.getColumnCount()
+                + " active=" + machine.getActive()
+                + " aeOutput=" + machine.isAeOutputEnabled()
+                + " energy=" + machine.getEnergyContainer().getEnergy());
+        for (int column = 0; column < machine.getColumnCount(); column++) {
+            CrystalMultiplierDebug.line("  column " + column
+                    + ": progress=" + String.format(java.util.Locale.ROOT, "%.2f", machine.getScaledProgress(column))
+                    + " ticks=" + machine.getTicksRequired(column)
+                    + " energy/t=" + machine.getEnergyPerTick(column));
+        }
+        int index = 0;
+        for (ProcessingSlot slot : machine.getInputSlots()) {
+            CrystalMultiplierDebug.line("  input[" + index++ + "] " + slot.getStack());
+        }
+        index = 0;
+        for (ProcessingSlot slot : machine.getOutputSlots()) {
+            CrystalMultiplierDebug.line("  output[" + index++ + "] " + slot.getStack());
+        }
+        CrystalMultiplierDebug.flush();
+        source.sendSuccess(() -> Component.literal("wrote machine at " + pos + " to the debug file"), false);
+        return 1;
     }
 
     private static int feed(CommandSourceStack source, BlockPos pos, int count) {

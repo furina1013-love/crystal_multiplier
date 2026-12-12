@@ -131,7 +131,7 @@ public final class CrystalMultiplierConfig {
 
         DEBUG_MODE = builder
                 .comment("Debug mode. When on, every data pack reload (and every client model bake) writes",
-                        "config/crystal_multiplier-debug.txt with the adapted recipe sources, every adapted",
+                        "config/crystal_multiplier-debug.txt with the adapted recipe sources, the per tier machine",
                         "output item plus its complete tag list, and the dynamic side texture state.",
                         "Off by default; the file is only created while this is true.")
                 .translation(LANG_PREFIX + ".debugMode")
