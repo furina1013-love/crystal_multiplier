@@ -1,9 +1,9 @@
 {
   "parent": "crystal_multiplier:block/machine_base",
   "textures": {
-    "sides": "crystal_multiplier:block/machine/side_crystal_a",
-    "up": "crystal_multiplier:block/machine/side_crystal_b",
-    "down": "crystal_multiplier:block/machine/side_crystal_c",
-    "front": "crystal_multiplier:block/machine/basic_front"
+    "sides": "crystal_multiplier:block/machine/processing_side",
+    "up": "crystal_multiplier:block/machine/processing_top",
+    "down": "crystal_multiplier:block/machine/processing_top",
+    "front": "crystal_multiplier:block/machine/processing_front"
   }
 }

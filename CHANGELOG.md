@@ -3,6 +3,32 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 2.0.13 — 2026-12-12
+
+**处理机改回自己的贴图。**
+
+2.0.12 为了验证「贴图本身是不是坏的」，把处理机临时指向了水晶机的贴图（`side_crystal_*` /
+`basic_front`）。结论是贴图没问题——真正的原因是那三个 blockstate 文件被写坏了。所以现在
+处理机恢复使用自己的贴图：`processing_side` / `processing_top` / `processing_front`
+（运行时 `processing_front_active`），模型仍是已验证可渲染的 `machine_base`。
+
+**新增本地类型检查 `tools/check_java.py`（约 4 秒，不再消耗 CI 轮次）。**
+
+Gradle 在本机编不了 1.20.1，所以以前每个 1.20.1 的笔误都要等一轮 CI（3–5 分钟）。现在用
+`javac` 直接对着 Gradle 缓存里的映射版 Forge jar + 本地测试服里的模组 jar 做类型检查：
+
+```
+$ python3 tools/check_java.py
+  PASS  javac: 47 source files compile against the mapped Forge jar (1 KubeJS files skipped)
+```
+
+两个坑已经写进脚本注释：classpath 太长必须走 `@argfile`（直接传参会让 javac 一个 jar 都看不到），
+以及 `org.jetbrains.annotations` 不在服务端 libraries 里要单独加。KubeJS 1.20.1 的 jar 本地没有，
+该包自动跳过（CI 会编）。
+
+**现在的提交前检查**：`tools/test_assets.py`（资源 JSON/模型/贴图/污染文件）+ `tools/check_java.py`
+（类型检查），都跑一遍约 6 秒；CI 只负责真正的构建与发布。
+
 ## 2.0.12 — 2026-12-12
 
 **紫色块和「挖不动」的真正原因都找到了。**
