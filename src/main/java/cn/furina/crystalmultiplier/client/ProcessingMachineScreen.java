@@ -3,40 +3,39 @@ package cn.furina.crystalmultiplier.client;
 import cn.furina.crystalmultiplier.content.CrystalTier;
 import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
 import cn.furina.crystalmultiplier.menu.ProcessingMachineMenu;
-import java.util.List;
 import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * Mekanism's own machine GUI: the background, upgrade window, side configuration, energy tab and
- * redstone tab all come from {@link GuiConfigurableTile}. Only the progress arrow, the power bar
- * and the real stored counts are added here.
+ * GUI of the processing machine, copied from Mekanism's own {@code GuiFactory}.
+ *
+ * <p>There is deliberately no custom layout here: the window size, the inventory label row, the
+ * ultimate widening, the power bar and the per column progress arrows use exactly the numbers
+ * Mekanism's factory GUI uses, so a column of this machine looks like the machine it imitates.
+ * The only thing left out is the factory sorting tab, which needs a {@code TileEntityFactory}.</p>
  */
 public class ProcessingMachineScreen extends GuiConfigurableTile<ProcessingMachineBlockEntity, ProcessingMachineMenu> {
 
-    public ProcessingMachineScreen(ProcessingMachineMenu container, Inventory inventory, Component title) {
-        super(container, inventory, title);
-        this.dynamicSlots = true;
-        // Nine columns do not fit in 176 pixels; Mekanism widens the ultimate factory the same way.
-        this.imageWidth = ProcessingMachineBlockEntity.guiWidth(this.tile.getTier());
-        this.imageHeight = 166;
-        this.titleLabelY = 4;
-        // Same label row as Mekanism's factories: the output row ends at y=75.
+    public ProcessingMachineScreen(ProcessingMachineMenu container, Inventory inv, Component title) {
+        super(container, inv, title);
+        // GuiFactory: plain factories put the inventory label at 75, the ultimate tier is 34 px wider.
         this.inventoryLabelY = 75;
         if (this.tile.getTier() == CrystalTier.ULTIMATE) {
+            this.imageWidth += 34;
             this.inventoryLabelX = 26;
         }
+        this.titleLabelY = 4;
+        this.dynamicSlots = true;
     }
 
+    /** Glue only: Mekanism's background renderer lives under the SRG name in the 1.20.1 jar. */
     @Override
     protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
         super.m_7286_(guiGraphics, partialTick, mouseX, mouseY);
@@ -45,23 +44,22 @@ public class ProcessingMachineScreen extends GuiConfigurableTile<ProcessingMachi
     @Override
     protected void addGuiElements() {
         super.addGuiElements();
-        this.addRenderableWidget(new GuiVerticalPowerBar(this, this.tile.getEnergyContainer(), this.imageWidth - 12, 15));
+        // Same bar, same place and same height as GuiFactory (which uses 52 for plain factories).
+        this.addRenderableWidget(new GuiVerticalPowerBar(this, this.tile.getEnergyContainer(), this.imageWidth - 12, 16, 52));
         this.addRenderableWidget(new GuiEnergyTab(this, this.tile.getEnergyContainer(), this.tile::getActive));
-        // One progress arrow per column, in exactly the spot Mekanism's own factory puts it.
+        int baseX = ProcessingMachineBlockEntity.baseX(this.tile.getTier());
+        int baseXMult = ProcessingMachineBlockEntity.baseXMult(this.tile.getTier());
         for (int i = 0; i < this.tile.getColumnCount(); i++) {
             int column = i;
             this.addRenderableWidget(new GuiProgress(() -> this.tile.getScaledProgress(column), ProgressType.DOWN, this,
-                    ProcessingMachineBlockEntity.progressX(this.tile.getTier(), column),
-                    ProcessingMachineBlockEntity.PROGRESS_Y));
+                    4 + baseX + i * baseXMult, ProcessingMachineBlockEntity.PROGRESS_Y));
         }
     }
 
     @Override
-    protected void drawForegroundText(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        // renderTitleText already draws the centered title; drawing this.title again would duplicate it.
+    protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         this.renderTitleText(guiGraphics);
         this.drawString(guiGraphics, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, this.titleTextColor());
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
-
 }

@@ -3,6 +3,22 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 2.0.17 — 2026-12-13
+
+**处理机的 GUI 不再自己画，直接抄 Mek 的 `GuiFactory`。**
+
+- 用 vineflower 反编译 Mekanism，照着 `GuiFactory` 的构造函数和 `addGuiElements` 重写
+  `ProcessingMachineScreen`：`inventoryLabelY = 75`、`titleLabelY = 4`、`dynamicSlots = true`，
+  终极档 `imageWidth += 34` 且 `inventoryLabelX = 26`；能量条放在 `(imageWidth - 12, 16)`、高 52；
+  箭头在 `4 + baseX + i * baseXMult, 33`，与 Mek 工厂逐像素一致。
+- 删掉菜单里自己写的 `quickMoveStack` / `drainToPlayer` / `getMachineSlotStart`。
+  `MekanismTileContainer` 本来就会把升级槽排在最前、再按 tile 的槽位顺序加槽，并自带完整的
+  shift-click 逻辑；之前那套手写实现反而在“有升级槽时机器槽从 0 开始”这个假设上是错的。
+- 保留唯一的胶水代码：1.20.1 的 `renderBg` 转发到 `super.m_7286_`（Mek 的 1.20.1 jar 里这个方法
+  还是 SRG 名，不转发就编译不过）。
+
+**本地验证**：`check_java.py` 46 文件通过、1.21.1 Gradle 构建通过、其余 5 个检查脚本全通过。
+
 ## 2.0.16 — 2026-12-12
 
 **删掉水晶增殖机的“按库存启停”。**
