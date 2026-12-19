@@ -76,5 +76,9 @@
   "crystal_multiplier.gui.crafting_lock.unlocked": "解",
   "crystal_multiplier.gui.crafting_lock.tooltip.locked": "配方锁定：开（只合成锁定时的配方）",
   "crystal_multiplier.gui.crafting_lock.tooltip.unlocked": "配方锁定：关（跟随合成格当前配方）",
-  "crystal_multiplier.gui.crafting_limit.tooltip": "合成格数量上限：%s（点击循环 1/4/16/64）"
+  "crystal_multiplier.gui.crafting_limit.tooltip": "合成格数量上限：%s（点击循环 1/4/16/64）",
+  "crystal_multiplier.gui.crafting_auto.on": "自",
+  "crystal_multiplier.gui.crafting_auto.off": "停",
+  "crystal_multiplier.gui.crafting_auto.tooltip.on": "自动输入：开（从相邻容器把配方所需物品补进合成格）",
+  "crystal_multiplier.gui.crafting_auto.tooltip.off": "自动输入：关"
 }

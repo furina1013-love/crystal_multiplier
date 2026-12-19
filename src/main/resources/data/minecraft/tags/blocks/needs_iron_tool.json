@@ -5,6 +5,10 @@
     "crystal_multiplier:crystal_multiplier_advanced",
     "crystal_multiplier:crystal_multiplier_elite",
     "crystal_multiplier:crystal_multiplier_ultimate",
-    "crystal_multiplier:processing_machine"
+    "crystal_multiplier:processing_machine",
+    "crystal_multiplier:crafting_machine",
+    "crystal_multiplier:processing_machine_ultimate",
+    "crystal_multiplier:processing_machine_elite",
+    "crystal_multiplier:processing_machine_advanced"
   ]
 }

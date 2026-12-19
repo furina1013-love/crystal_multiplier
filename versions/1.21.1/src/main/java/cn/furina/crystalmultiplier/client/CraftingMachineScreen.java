@@ -36,10 +36,12 @@ public class CraftingMachineScreen extends GuiConfigurableTile<CraftingMachineBl
         this.addRenderableWidget(new GuiSlot(SlotType.OUTPUT_LARGE, this, 115, 16));
         this.addRenderableWidget(new GuiProgress(this.tile::getCraftProgress, ProgressType.TALL_RIGHT, this, 86, 43));
 
-        this.addRenderableWidget(new LockButton(this, 6, 44, this.tile,
+        this.addRenderableWidget(new LockButton(this, 6, 22, this.tile,
                 () -> sendButton(CraftingMachineMenu.BUTTON_TOGGLE_LOCK)));
-        this.addRenderableWidget(new LimitButton(this, 6, 64, this.tile,
+        this.addRenderableWidget(new LimitButton(this, 6, 42, this.tile,
                 () -> sendButton(CraftingMachineMenu.BUTTON_CYCLE_SLOT_LIMIT)));
+        this.addRenderableWidget(new AutoInputButton(this, 6, 62, this.tile,
+                () -> sendButton(CraftingMachineMenu.BUTTON_TOGGLE_AUTO_INPUT)));
     }
 
     /** Vanilla container button packet, exactly like the AE output switch of the other machines. */
@@ -79,6 +81,30 @@ public class CraftingMachineScreen extends GuiConfigurableTile<CraftingMachineBl
             return Component.translatable(this.tile.isRecipeLocked()
                     ? "crystal_multiplier.gui.crafting_lock.locked"
                     : "crystal_multiplier.gui.crafting_lock.unlocked");
+        }
+    }
+
+    /** Auto input switch: pulls recipe ingredients from adjacent containers into the grid. */
+    private static final class AutoInputButton extends MekanismButton {
+        private final CraftingMachineBlockEntity tile;
+
+        AutoInputButton(IGuiWrapper gui, int x, int y, CraftingMachineBlockEntity tile, Runnable onClick) {
+            super(gui, x, y, 18, 18, Component.empty(),
+                    (element, mouseX, mouseY) -> {
+                        onClick.run();
+                        return true;
+                    });
+            this.tile = tile;
+            this.setTooltip(TooltipUtils.create(Component.translatable(tile.isAutoInput()
+                    ? "crystal_multiplier.gui.crafting_auto.tooltip.on"
+                    : "crystal_multiplier.gui.crafting_auto.tooltip.off")));
+        }
+
+        @Override
+        public Component getMessage() {
+            return Component.translatable(this.tile.isAutoInput()
+                    ? "crystal_multiplier.gui.crafting_auto.on"
+                    : "crystal_multiplier.gui.crafting_auto.off");
         }
     }
 

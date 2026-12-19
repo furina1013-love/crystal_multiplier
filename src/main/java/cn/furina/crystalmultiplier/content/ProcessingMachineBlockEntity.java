@@ -495,6 +495,36 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         }
     }
 
+
+    /** Per column recipe memo: the last input stack and the recipe it resolved to. */
+    private final ItemStack[] recipeMemoStack = new ItemStack[MAX_COLUMNS];
+    private final ProcessingRecipe[] recipeMemoRecipe = new ProcessingRecipe[MAX_COLUMNS];
+    /** The RecipeManager instance the memo was built against; a datapack reload replaces it. */
+    private net.minecraft.world.item.crafting.RecipeManager recipeMemoManager;
+
+    /**
+     * Per column recipe lookup memo. Scanning every recipe for every column every tick is what
+     * makes a wall of full machines eat server ticks: the recipe only depends on the input stack,
+     * so the hit is remembered until the stack changes or the recipe manager is replaced.
+     */
+    @Nullable
+    private ProcessingRecipe findRecipeMemoized(int column, ItemStack input) {
+        net.minecraft.world.item.crafting.RecipeManager manager = this.level.getRecipeManager();
+        if (manager != this.recipeMemoManager) {
+            this.recipeMemoManager = manager;
+            java.util.Arrays.fill(this.recipeMemoStack, null);
+            java.util.Arrays.fill(this.recipeMemoRecipe, null);
+        }
+        ItemStack memoStack = this.recipeMemoStack[column];
+        if (memoStack != null && ItemStack.isSameItemSameTags(memoStack, input)) {
+            return this.recipeMemoRecipe[column];
+        }
+        ProcessingRecipe recipe = this.findRecipe(input);
+        this.recipeMemoStack[column] = input.isEmpty() ? ItemStack.EMPTY : input.copyWithCount(1);
+        this.recipeMemoRecipe[column] = recipe;
+        return recipe;
+    }
+
     /** How many parallel columns this machine has (3/5/7/9 by tier). */
     public int getColumnCount() {
         return Math.min(MAX_COLUMNS, this.getTier().getFactoryProcesses());
@@ -514,7 +544,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         }
         ProcessingSlot input = this.inputSlots.get(column);
         ProcessingSlot output = this.outputSlots.get(column);
-        ProcessingRecipe recipe = canFunction ? this.findRecipe(input.getStack()) : null;
+        ProcessingRecipe recipe = canFunction ? this.findRecipeMemoized(column, input.getStack()) : null;
         if (recipe == null) {
             this.progress[column] = 0.0D;
             this.ticksRequired[column] = 0;

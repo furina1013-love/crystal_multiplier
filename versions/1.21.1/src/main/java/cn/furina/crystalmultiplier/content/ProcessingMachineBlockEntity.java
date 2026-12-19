@@ -334,8 +334,40 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             this.configComponent.setupInputConfig(TransmissionType.ENERGY, this.energyContainer);
             this.energyConfigReady = true;
         }
+        if (!this.sidesInitialized && this.itemConfigReady && this.energyConfigReady) {
+            this.applyDefaultSides();
+            this.sidesInitialized = true;
+        }
         if (this.ejectorComponent == null && this.itemConfigReady) {
             this.ejectorComponent = new TileComponentEjector(this).setOutputData(this.configComponent, TransmissionType.ITEM);
+        }
+    }
+
+
+    /** Set once the default sides have been written into an empty side configuration. */
+    private boolean sidesInitialized;
+
+    /**
+     * 1.21.1 moved the default side layout from {@code ConfigInfo#setDefaults} (removed) to the
+     * block item's {@code SIDE_CONFIG} data component, which our plain block items do not carry.
+     * Without this every side would stay {@code NONE}: no items and no energy could enter from any
+     * side. Mirror the 1.20.1 defaults by hand: inputs on every side but the right, output on the
+     * right, the item charging slot on the back, energy accepted from every side.
+     */
+    private void applyDefaultSides() {
+        ConfigInfo itemConfig = this.configComponent.getConfig(TransmissionType.ITEM);
+        if (itemConfig != null) {
+            for (RelativeSide side : RelativeSide.values()) {
+                DataType type = side == RelativeSide.RIGHT ? DataType.OUTPUT
+                        : side == RelativeSide.BACK ? DataType.ENERGY : DataType.INPUT;
+                itemConfig.setDataType(type, side);
+            }
+        }
+        ConfigInfo energyConfig = this.configComponent.getConfig(TransmissionType.ENERGY);
+        if (energyConfig != null) {
+            for (RelativeSide side : RelativeSide.values()) {
+                energyConfig.setDataType(DataType.INPUT, side);
+            }
         }
     }
 
@@ -484,6 +516,36 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         return needsSync;
     }
 
+
+    /** Per column recipe memo: the last input stack and the recipe it resolved to. */
+    private final ItemStack[] recipeMemoStack = new ItemStack[MAX_COLUMNS];
+    private final ProcessingRecipe[] recipeMemoRecipe = new ProcessingRecipe[MAX_COLUMNS];
+    /** The RecipeManager instance the memo was built against; a datapack reload replaces it. */
+    private net.minecraft.world.item.crafting.RecipeManager recipeMemoManager;
+
+    /**
+     * Per column recipe lookup memo. Scanning every recipe for every column every tick is what
+     * makes a wall of full machines eat server ticks: the recipe only depends on the input stack,
+     * so the hit is remembered until the stack changes or the recipe manager is replaced.
+     */
+    @Nullable
+    private ProcessingRecipe findRecipeMemoized(int column, ItemStack input) {
+        net.minecraft.world.item.crafting.RecipeManager manager = this.level.getRecipeManager();
+        if (manager != this.recipeMemoManager) {
+            this.recipeMemoManager = manager;
+            java.util.Arrays.fill(this.recipeMemoStack, null);
+            java.util.Arrays.fill(this.recipeMemoRecipe, null);
+        }
+        ItemStack memoStack = this.recipeMemoStack[column];
+        if (memoStack != null && ItemStack.isSameItemSameComponents(memoStack, input)) {
+            return this.recipeMemoRecipe[column];
+        }
+        ProcessingRecipe recipe = this.findRecipe(input);
+        this.recipeMemoStack[column] = input.isEmpty() ? ItemStack.EMPTY : input.copyWithCount(1);
+        this.recipeMemoRecipe[column] = recipe;
+        return recipe;
+    }
+
     /** Installed speed cards, capped so the shift above cannot overflow. */
     private int speedUpgrades() {
         return this.supportsUpgrades() ? Math.min(8, this.getComponent().getUpgrades(Upgrade.SPEED)) : 0;
@@ -524,7 +586,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         }
         ProcessingSlot input = this.inputSlots.get(column);
         ProcessingSlot output = this.outputSlots.get(column);
-        ProcessingRecipe recipe = canFunction ? this.findRecipe(input.getStack()) : null;
+        ProcessingRecipe recipe = canFunction ? this.findRecipeMemoized(column, input.getStack()) : null;
         if (recipe == null) {
             this.progress[column] = 0.0D;
             this.ticksRequired[column] = 0;

@@ -23,7 +23,8 @@ public class CraftingSlot extends BasicInventorySlot {
 
     private CraftingSlot(IntSupplier capacity, boolean output, @Nullable IContentsListener listener, int x, int y) {
         super(64,
-                (stack, type) -> true,
+                // Pipes must not pull ingredients back out of the grid; players and the machine can.
+                (stack, type) -> output || type != AutomationType.EXTERNAL,
                 (stack, type) -> !output || type == AutomationType.INTERNAL,
                 BasicInventorySlot.alwaysTrue, listener, x, y);
         this.capacity = capacity;

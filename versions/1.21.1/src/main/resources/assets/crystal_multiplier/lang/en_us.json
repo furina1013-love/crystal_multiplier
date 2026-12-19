@@ -76,5 +76,9 @@
   "crystal_multiplier.gui.crafting_lock.unlocked": "U",
   "crystal_multiplier.gui.crafting_lock.tooltip.locked": "Recipe lock: ON (only the locked recipe is crafted)",
   "crystal_multiplier.gui.crafting_lock.tooltip.unlocked": "Recipe lock: OFF (follows the grid)",
-  "crystal_multiplier.gui.crafting_limit.tooltip": "Grid slot limit: %s (click to cycle 1/4/16/64)"
+  "crystal_multiplier.gui.crafting_limit.tooltip": "Grid slot limit: %s (click to cycle 1/4/16/64)",
+  "crystal_multiplier.gui.crafting_auto.on": "A",
+  "crystal_multiplier.gui.crafting_auto.off": "-",
+  "crystal_multiplier.gui.crafting_auto.tooltip.on": "Auto input: ON (pulls recipe ingredients from adjacent inventories)",
+  "crystal_multiplier.gui.crafting_auto.tooltip.off": "Auto input: OFF"
 }
