@@ -7,10 +7,13 @@ import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlock;
 import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
 import cn.furina.crystalmultiplier.content.CrystalTier;
+import cn.furina.crystalmultiplier.content.CraftingMachineBlock;
+import cn.furina.crystalmultiplier.content.CraftingMachineBlockEntity;
 import cn.furina.crystalmultiplier.content.ProcessingMachineBlock;
 import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
 import cn.furina.crystalmultiplier.content.ProcessingRecipe;
 import cn.furina.crystalmultiplier.menu.CrystalMultiplierMenu;
+import cn.furina.crystalmultiplier.menu.CraftingMachineMenu;
 import cn.furina.crystalmultiplier.menu.ProcessingMachineMenu;
 import java.util.ArrayList;
 import java.util.List;
@@ -92,6 +95,12 @@ public class CrystalMultiplierMod {
     public static BlockRegistryObject<ProcessingMachineBlock, BlockItem> PROCESSING_BLOCK;
     /** Has to stay non final: the menu factory needs the registry object that is created with it. */
     public static ContainerTypeRegistryObject<ProcessingMachineMenu> PROCESSING_CONTAINER;
+
+    // ===== Crafting machine (no energy, vanilla crafting recipes only) =====
+    public static BlockRegistryObject<CraftingMachineBlock, BlockItem> CRAFTING_BLOCK;
+    public static TileEntityTypeRegistryObject<CraftingMachineBlockEntity> CRAFTING_TILE;
+    /** Has to stay non final: the menu factory needs the registry object that is created with it. */
+    public static ContainerTypeRegistryObject<CraftingMachineMenu> CRAFTING_CONTAINER;
 
     public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
             DeferredRegister.create(Registries.RECIPE_TYPE, MODID);
@@ -224,6 +233,29 @@ public class CrystalMultiplierMod {
         PROCESSING_CONTAINER = CONTAINERS.register("processing_machine", ProcessingMachineBlockEntity.class,
                 (id, inventory, tile) -> new ProcessingMachineMenu(id, inventory, tile));
 
+        // ===== Crafting machine =====
+        // No energy attribute and no energy config: a vanilla crafting table turned into a block.
+        BlockTypeTile<CraftingMachineBlockEntity> craftingType = BlockTypeTile.BlockTileBuilder
+                .<CraftingMachineBlockEntity>createBlock(() -> CRAFTING_TILE,
+                        () -> "block.crystal_multiplier.crafting_machine")
+                .withGui(() -> CRAFTING_CONTAINER)
+                .with(new Attribute[]{
+                        Attributes.INVENTORY,
+                        Attributes.ACTIVE,
+                        Attributes.REDSTONE,
+                        Attributes.SECURITY,
+                        Attributes.COMPARATOR,
+                        new AttributeStateFacing()
+                })
+                .build();
+        CRAFTING_BLOCK = BLOCKS.register("crafting_machine", () -> new CraftingMachineBlock(craftingType));
+        CRAFTING_TILE = BLOCK_ENTITIES.mekBuilder(CRAFTING_BLOCK, CraftingMachineBlockEntity::new)
+                .serverTicker(TileEntityMekanism::tickServer)
+                .clientTicker(TileEntityMekanism::tickClient)
+                .build();
+        CRAFTING_CONTAINER = CONTAINERS.register("crafting_machine", CraftingMachineBlockEntity.class,
+                (id, inventory, tile) -> new CraftingMachineMenu(id, inventory, tile));
+
         TAB = TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.crystal_multiplier"))
                 .icon(() -> new ItemStack(TIER_BLOCKS.get(tiers.length - 1).asItem()))
@@ -235,6 +267,7 @@ public class CrystalMultiplierMod {
                     for (BlockRegistryObject<ProcessingMachineBlock, BlockItem> block : PROCESSING_BLOCKS) {
                         output.accept(block);
                     }
+                    output.accept(CRAFTING_BLOCK);
                 })
                 .build());
     }

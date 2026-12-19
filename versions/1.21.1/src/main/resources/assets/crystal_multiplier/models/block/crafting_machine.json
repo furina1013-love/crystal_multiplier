@@ -1,0 +1,9 @@
+{
+  "parent": "crystal_multiplier:block/machine_base",
+  "textures": {
+    "sides": "crystal_multiplier:block/machine/crafting_side",
+    "up": "crystal_multiplier:block/machine/crafting_top",
+    "down": "crystal_multiplier:block/machine/crafting_top",
+    "front": "crystal_multiplier:block/machine/crafting_front"
+  }
+}

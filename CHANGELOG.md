@@ -3,6 +3,20 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 2.1.0 — 2026-12-19
+
+**新机器：合成机（`crystal_multiplier:crafting_machine`）。**
+
+- **不用电**：方块类型没有能量属性，也不注册能量容器；配方只接受原版 `minecraft:crafting`（模组/数据包配方同样生效）。
+- **3×3 合成格 + 输出槽**：每 5 tick 合成一次；每合成一次消耗每个原料 1 个，桶之类的剩余物按原版规则放回格子，放不下的进输出槽，再放不下掉在机器前。
+- **配方锁定**（GUI 左侧「锁」/「解」按钮）：开启时记下当前格子形成的配方，之后只合成这个配方，再摆别的配方也不会换；关闭则跟随格子当前配方。开着锁但没有配方时，等第一个出现的配方并锁住它。
+- **合成格数量上限**（GUI 左侧数字按钮）：在 1 / 4 / 16 / 64 之间循环，放下时默认 64；调小时超过新上限的物品掉在机器前，不销毁。
+- **自己的合成配方**：铁锭 ×3 + 工作台 + 红石，形状 `I / ICI / R`，仅用原版物品。
+- **GUI 抄 Mek 的 Formulaic Assemblicator**：3×3 格子在 (26,17)、18 px 间距；大输出槽在 (115,16)（`SlotType.OUTPUT_LARGE`）；箭头在 (86,43)（`ProgressType.TALL_RIGHT`）；背包标签行 75、标题行 4、`dynamicSlots = true`。
+- 侧配/红石/安全页沿用 Mekanism 机器那套（`Attributes.INVENTORY/ACTIVE/REDSTONE/SECURITY`），自带掉落表、方块模型与贴图（当前贴图复制自处理机，可后续重画）。
+
+**本地验证**：`check_java.py` 52 文件通过、1.21.1 Gradle 构建通过、`test_assets` / `test_lang` / `test_faces` / `test_processing_recipes` / `test_datapack_example` 全通过。
+
 ## 2.0.17 — 2026-12-13
 
 **处理机的 GUI 不再自己画，直接抄 Mek 的 `GuiFactory`。**

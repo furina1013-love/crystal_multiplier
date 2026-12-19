@@ -70,5 +70,11 @@
   "crystal_multiplier.configuration.machine.debugMode.tooltip": "开启后每次数据包重载（以及客户端模型烘焙）都会把动态贴图状态、适配到的配方来源、每个适配产物的完整标签写进 config/crystal_multiplier-debug.txt，方便排查。默认关闭。",
   "block.crystal_multiplier.processing_machine_advanced": "高级处理机",
   "block.crystal_multiplier.processing_machine_elite": "精英处理机",
-  "block.crystal_multiplier.processing_machine_ultimate": "终极处理机"
+  "block.crystal_multiplier.processing_machine_ultimate": "终极处理机",
+  "block.crystal_multiplier.crafting_machine": "合成机",
+  "crystal_multiplier.gui.crafting_lock.locked": "锁",
+  "crystal_multiplier.gui.crafting_lock.unlocked": "解",
+  "crystal_multiplier.gui.crafting_lock.tooltip.locked": "配方锁定：开（只合成锁定时的配方）",
+  "crystal_multiplier.gui.crafting_lock.tooltip.unlocked": "配方锁定：关（跟随合成格当前配方）",
+  "crystal_multiplier.gui.crafting_limit.tooltip": "合成格数量上限：%s（点击循环 1/4/16/64）"
 }
