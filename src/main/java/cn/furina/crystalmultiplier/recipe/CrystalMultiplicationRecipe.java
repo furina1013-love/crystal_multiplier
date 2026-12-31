@@ -111,7 +111,7 @@ public class CrystalMultiplicationRecipe implements Recipe<Container> {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return cn.furina.crystalmultiplier.ModRegistry.MULTIPLICATION_SERIALIZER.get();
+        return cn.furina.crystalmultiplier.registry.ModRegistry.MULTIPLICATION_SERIALIZER.get();
     }
 
     @Override
