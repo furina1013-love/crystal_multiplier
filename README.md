@@ -239,10 +239,12 @@ AE2 的物品只用注册名（`ae2:certus_quartz_crystal` 等）与标签访问
 
 ## 测试
 
-仓库自带三个可离线跑的测试脚本（都在 `tools/` 下）：
+仓库自带若干可离线跑的测试脚本（都在 `tools/` 下）：
 
 | 脚本 | 覆盖内容 | 运行方式 |
 | --- | --- | --- |
+| `tools/test_math.py` | 纯计算单元测试：用 javac 独立编译 `MultiplierMath` / `ProcessingMath`（同时守住「零 Minecraft 依赖」），断言并行线数 / 批次耗时 / 每 tick 耗能 / 速度卡位移等公式；两版副本必须一致 | `python3 tools/test_math.py` |
+| `tools/test_arch.py` | 结构守卫：每个类都在 `ARCHITECTURE.md` 登记过、文档提到的类都真实存在、包名只允许出现在约定模块里、两版目录差异只允许白名单 | `python3 tools/test_arch.py` |
 | `tools/test_lang.py` | 语言文件：中英键对齐、两版文件一致、没有未翻译的值、每条中文都必须含中文，并报告可疑的英文单词 | `python3 tools/test_lang.py` |
 | `tools/test_processing_recipes.py` | 处理机四条内置电路板配方；可选启动真实服务器，验证附属压印器配方只镜像无底部材料的可压印配方 | `python3 tools/test_processing_recipes.py`（可加 `--jar <1.20.1 jar> --server /root/mcserver`） |
 | `tools/test_recipes.py` | 配方动态镜像：往真实专用服塞一批带标签的数据包配方（该镜像的 3 条 / 不该镜像的 4 条：物品不存在、缺 output、类型不匹配、目录外的），启动后读日志断言镜像集合完全一致 | `python3 tools/test_recipes.py --jar <1.20.1 的 jar> --server /root/mcserver` |
