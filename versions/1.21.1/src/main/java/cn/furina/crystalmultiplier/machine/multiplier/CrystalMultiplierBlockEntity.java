@@ -80,6 +80,8 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
 
     /** Seed slot, followed by the output slots. Never initialise this here: super() calls getInitialInventory first. */
     private CrystalSlot seedSlot;
+    /** 种子 → 配方的查找缓存（每 tick 都要查，见 SeedRecipeMemo）。 */
+    private final SeedRecipeMemo seedRecipeMemo = new SeedRecipeMemo();
     private List<CrystalSlot> outputSlots;
 
     private MachineEnergyContainer<CrystalMultiplierBlockEntity> energyContainer;
@@ -448,6 +450,12 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         if (seed.isEmpty()) {
             return null;
         }
+        return this.seedRecipeMemo.find(seed, this.level.getRecipeManager(), this::findRecipeUncached);
+    }
+
+    /** 不走缓存的配方查找（缓存见 {@link SeedRecipeMemo}）。 */
+    @Nullable
+    private CrystalMultiplicationRecipe findRecipeUncached(ItemStack seed) {
         // 1.21.1 hands out RecipeHolders instead of bare recipes.
         for (RecipeHolder<CrystalMultiplicationRecipe> holder
                 : this.level.getRecipeManager().getAllRecipesFor(CrystalMultiplicationRecipe.TYPE)) {

@@ -77,10 +77,11 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
 | 文件 | 干什么的 |
 | --- | --- |
 | `CrystalMultiplierBlock.java` | 四档共用的方块类（`BlockTile`）。外观 / 朝向 / 激活态由 Mekanism 属性负责；1.20.1 还负责把方块实体的比较器信号转发给方块。 |
-| `CrystalMultiplierBlockEntity.java` | 增殖机核心：种子槽 + 输出槽（`CrystalSlot`）+ 能量容器 + 侧面配置（`TileComponentConfig`）+ 自动弹射（`TileComponentEjector`）；`onUpdateServer` 主循环（找配方 → 算并行 → 判定能否接收 → 耗电推进进度 → 产出）；AE 回网（`Ae2Compat`）；比较器信号；产出音效；升级数据在迁移时保存/恢复（`CrystalUpgradeData`）；NBT 存读与客户端同步字段（`addContainerTrackers`）。 |
+| `CrystalMultiplierBlockEntity.java` | 增殖机核心：种子槽 + 输出槽（`CrystalSlot`）+ 能量容器 + 侧面配置（`TileComponentConfig`）+ 自动弹射（`TileComponentEjector`）；`onUpdateServer` 主循环（`findRecipe` 经 `SeedRecipeMemo` 缓存 → 算并行 → 判定能否接收 → 耗电推进进度 → 产出）；AE 回网（`Ae2Compat`）；比较器信号；产出音效；升级数据在迁移时保存/恢复（`CrystalUpgradeData`）；NBT 存读与客户端同步字段（`addContainerTrackers`）。 |
 | `CrystalMultiplierMenu.java` | 容器菜单：把种子槽 / 输出槽挂上屏幕，注册同步字段，处理按钮。 |
 | `CrystalSlot.java` | 增殖机专用槽位：可保存超过 64 的数量（1.20.1 靠 ItemStack / FriendlyByteBuf Mixin 支持超过 127），带「真实数量」计数（`getStoredCount` / `shrinkStored`）。 |
 | `CrystalUpgradeData.java` | 升级迁移时携带的数据快照（`IUpgradeData`，内部就一个 CompoundTag）。 |
+| `SeedRecipeMemo.java` | 增殖机的「种子 → 配方」查找缓存（包内可见）：记住上次的种子（只留 1 个的副本）与匹配到的配方，种子没变直接命中，不再每 tick 遍历全部增殖配方；`RecipeManager` 换实例（/reload）时作废。 |
 | `MultiplierMath.java` | **纯计算**（不碰状态，方便单测）：`speedFactor`（速度卡 → 并行放大）、`energyFactor`（能量卡 → 省电）、`parallelLanes`（种子数 + 系数 → 并行线数，封顶）、`itemsPerBatch`、`batchTicks`（批次耗时）、`energyPerTick`（每 tick 耗能）。改耗电 / 速度公式只改这里。 |
 
 ### 2.6 `machine.processor` —— 通用处理机
@@ -294,6 +295,9 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
   - 菜单类跟着各自的机器走（原 `menu/` 包撤销）
   - 客户端：屏幕 → `client/screen`，事件订阅 → `client/event`，提示 → `client/tooltip`
 - 主类 `CrystalMultiplierMod` 从 260~296 行瘦身到入口：注册表整体搬到 `registry/ModRegistry`，并把原来的大 static 块按机器拆成 5 个语义化方法（`registerCrystalMultipliers` / `registerRecipes` / `registerProcessingMachines` / `registerCraftingMachine` / `registerCreativeTab`）。
+- 增殖机的种子→配方查找缓存抽成 `machine/multiplier/SeedRecipeMemo`（每 tick 不再全量扫配方，与处理机的 `ColumnRecipeMemo` 同款）。
+- 自动配方的 1.20.1 版改为读取 `crystalsPerParallel` 配置（此前写死 16，与 1.21.1 不一致）；候选循环补 covered 去重。
+- AE 回网支持多个相邻 ME 网络（按网格去重，第一个满了尝试下一个）。
 - 处理机的每列配方查找缓存抽成 `machine/processor/ColumnRecipeMemo`（包内可见的辅助类）。
 - 清理 1.21.1 移植期遗留的 `TODO(1.21.1)` 验证注记（相关调用已由 CI 编译验证）与 3 个未使用的私有常量。
 - 处理机 GUI 的布局常量与坐标计算抽成 `machine/processor/ProcessingLayout`（屏幕 / JEI / 自动配方日志 / 方块实体共用）。
