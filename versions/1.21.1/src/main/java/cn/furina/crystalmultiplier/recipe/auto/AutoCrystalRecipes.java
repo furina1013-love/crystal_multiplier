@@ -200,13 +200,16 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
             if (this.recipeManager.byKey(id).isPresent()) {
                 continue;
             }
+            // 已有数据包配方覆盖该物品时不再注入第二条（否则同一种子两条配方，命中顺序看运气）。
+            if (!covered.add(item)) {
+                continue;
+            }
             // A config override for this exact item wins over the numbers shipped for the addon.
             Numbers numbers = overrides.getOrDefault(candidate.itemId(),
                     new Numbers(candidate.energyPerTick(), candidate.ticks()));
             all.add(new RecipeHolder<>(id, new CrystalMultiplicationRecipe(Ingredient.of(item),
                     new ItemStack(item, RESULT_COUNT), numbers.energyPerTick(), numbers.ticks(),
                     crystalsPerParallel)));
-            covered.add(item);
             added++;
         }
         // 兜底：扫描注册表，任何模组里 id 带 crystal 的物品都补一条配方，

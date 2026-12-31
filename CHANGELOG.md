@@ -10,6 +10,9 @@
 - 拆掉 `content/` 大杂烩包，按模块归位：三台机器各占 `machine/multiplier` / `machine/processor` / `machine/crafter`，档位枚举去 `machine/common`，配方数据类型去 `recipe/`，自动配方生成去 `recipe/auto/`，AE 输出接口去 `compat/ae2/`，调试类去 `debug/`，菜单类跟着各自的机器走；客户端拆成 `client/screen`、`client/event`、`client/tooltip`。
 - 主类 `CrystalMultiplierMod` 只留入口；所有注册表搬到 `registry/ModRegistry`，原来的大 static 块按机器拆成 5 个语义化方法（`registerCrystalMultipliers` / `registerRecipes` / `registerProcessingMachines` / `registerCraftingMachine` / `registerCreativeTab`）。
 - 纯数值计算抽成独立类：`machine/multiplier/MultiplierMath`（并行线数 / 批次耗时 / 每 tick 耗能）、`machine/processor/ProcessingMath`（每列耗时 / 耗能），方块实体只负责读状态、调计算、写状态。
+- 修两版不一致：1.20.1 的自动配方写死并行数 16，不读 `crystalsPerParallel` 配置（1.21.1 读配置）；现在两版都读配置，默认值 16 与旧行为一致。
+- 自动配方的候选循环补上「已被数据包配方覆盖就跳过」的去重，避免同一种子出现两条配方。
+- AE 回网支持多个相邻 ME 网络：六个邻居里所有可用网络都会被尝试（按网格去重），第一个满了不会再让整台机器停产。
 - 去掉全局弹出开关 `globalEjectEveryTick`：`EjectorMixin` 现在只作用于本模组的水晶增殖机（`ejectEveryTick`），不再改动其它 Mekanism 机器、工厂、附属机械的弹出间隔；旧配置里的这个键会被忽略。
 - 删除死代码：`client/texture/RandomSideTextures`、`client/texture/SideFaceAssignment`（2.0.13 起已不生效）及只测它们的 `tools/test_faces.py` 和 CI 里对应的一步。
 - 新增根目录 `ARCHITECTURE.md`：每个包 / 每个类 / 每个资源文件的职责索引，改代码前先看它。

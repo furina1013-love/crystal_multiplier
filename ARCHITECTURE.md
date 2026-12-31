@@ -140,7 +140,7 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
 | 文件 | 干什么的 |
 | --- | --- |
 | `compat/ae2/Ae2Compat.java` | AE2 直连的门面：`insert`（把产物塞进邻近 ME 网络，支持 simulate）与 `drainOutput`（把输出槽里残留的产物往网络里推）。AE2 不存在时安全返回。 |
-| `compat/ae2/Ae2Output.java` | 真正干活的那个：每 tick 找机器六个邻居里的 `IInWorldGridNodeHost`，取第一个可用网络做 `MEStorage#insert`（不缓存 MEStorage，避免断网后吞物品）。 |
+| `compat/ae2/Ae2Output.java` | 真正干活的那个：每 tick 收集机器六个邻居里所有 `IInWorldGridNodeHost` 的已启动网格（按网格身份去重），依次做 `MEStorage#insert`；前一个满了会落到下一个。不缓存 MEStorage，避免断网后吞物品。 |
 | `compat/ae2/AeOutputCapable.java` | 机器侧接口（`aeStoredCount` / `aeShrinkStored` / `getInputSlot` / `getOutputSlot`）：增殖机与处理机都实现它，AE2 门面只认这个接口。 |
 | `compat/jei/CrystalMultiplierJeiPlugin.java` | JEI 入口（JEI 自己按字节码扫描发现），注册两个 recipe category。 |
 | `compat/jei/CrystalMultiplicationRecipeCategory.java` | 增殖配方 JEI 页。 |

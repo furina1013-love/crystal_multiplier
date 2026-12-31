@@ -126,7 +126,6 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
 
 
     private static final int RESULT_COUNT = 2;
-    private static final int CRYSTALS_PER_PARALLEL = 16;
 
     private final RecipeManager recipeManager;
 
@@ -164,6 +163,8 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
         Map<Item, int[]> external = readExternalRecipes(resourceManager);
         int defaultEnergy = CrystalMultiplierConfig.defaultCrystalEnergyPerTick();
         int defaultTicks = CrystalMultiplierConfig.defaultCrystalTicks();
+        // 与 1.21.1 对齐：自动配方也走全局配置 crystalsPerParallel（默认 16，与旧常量相同）。
+        final int crystalsPerParallel = Math.max(1, CrystalMultiplierConfig.crystalsPerParallel());
         int added = 0;
         for (Candidate candidate : CANDIDATES) {
             if (!ModList.get().isLoaded(candidate.modId())) {
@@ -178,13 +179,16 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
             if (this.recipeManager.byKey(id).isPresent()) {
                 continue;
             }
+            // 已有数据包配方覆盖该物品时不再注入第二条（否则同一种子两条配方，命中顺序看运气）。
+            if (!covered.add(item)) {
+                continue;
+            }
             // 优先级：recipeOverrides > 该附属自带的数值（与老 json 一致）> 全局默认值。
             int[] override = overrides.get(item);
             int energy = override != null ? override[0] : candidate.energyPerTick();
             int ticks = override != null ? override[1] : candidate.ticks();
             all.add(new CrystalMultiplicationRecipe(id, Ingredient.of(item), new ItemStack(item, RESULT_COUNT),
-                    energy, ticks, CRYSTALS_PER_PARALLEL));
-            covered.add(item);
+                    energy, ticks, crystalsPerParallel));
             added++;
         }
         // 兜底：扫描注册表，任何模组里 id 带 crystal 的物品都补一条配方，
@@ -215,7 +219,7 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
             int ticks = override != null ? override[1] : mirrored != null ? mirrored[1] : defaultTicks;
             int resultCount = mirrored != null ? mirrored[2] : RESULT_COUNT;
             all.add(new CrystalMultiplicationRecipe(recipeId, Ingredient.of(item),
-                    new ItemStack(item, resultCount), energy, ticks, CRYSTALS_PER_PARALLEL));
+                    new ItemStack(item, resultCount), energy, ticks, crystalsPerParallel));
             added++;
         }
         // 闪电科技里名字不带 crystal 的产物（数据包自定义的水晶之类）也补上。
@@ -239,7 +243,7 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
                     new ItemStack(item, mirrored[2]),
                     override != null ? override[0] : mirrored[0],
                     override != null ? override[1] : mirrored[1],
-                    CRYSTALS_PER_PARALLEL));
+                    crystalsPerParallel));
             added++;
         }
         if (added > 0) {

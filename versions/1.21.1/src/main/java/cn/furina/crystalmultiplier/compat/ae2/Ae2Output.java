@@ -10,6 +10,8 @@ import appeng.api.networking.storage.IStorageService;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.storage.MEStorage;
 import cn.furina.crystalmultiplier.compat.ae2.AeOutputCapable;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -21,11 +23,13 @@ import net.minecraft.world.level.Level;
  * needs).
  *
  * <p>The machine is not an AE2 grid node itself, so a cable next to it is still enough: every tick
- * the six neighbours are asked for their {@link IInWorldGridNodeHost} node, and the first one that
- * is booted on a grid with a storage service becomes the target. Nothing is cached on purpose - a
- * cached {@link MEStorage} would keep accepting items after the player cuts the cable, which would
- * silently void the output. When there is no network the method returns 0 and the normal Mekanism
- * ejector keeps handling the slots.</p>
+ * the six neighbours are asked for their {@link IInWorldGridNodeHost} node, and every neighbour
+ * that is booted on a grid with a storage service is collected (de-duplicated per grid). When one
+ * network is full the next one is tried, so a machine touching two networks does not stall while
+ * the other has room. Nothing is cached on purpose - a cached {@link MEStorage} would keep
+ * accepting items after the player cuts the cable, which would silently void the output. When
+ * there is no network the method returns 0 and the normal Mekanism ejector keeps handling the
+ * slots.</p>
  *
  * <p>Written against {@link AeOutputCapable}, so both the crystal multiplier and the processing
  * machine use it. Only loaded when AE2 is present; see {@link Ae2Compat}.</p>
@@ -52,16 +56,26 @@ final class Ae2Output {
         if (level == null || level.isClientSide) {
             return 0;
         }
-        MEStorage storage = findStorage(level, machine.getBlockPos(), machine);
-        if (storage == null) {
+        List<MEStorage> storages = findStorages(level, machine.getBlockPos(), machine);
+        if (storages.isEmpty()) {
             return 0;
         }
         AEItemKey key = AEItemKey.of(stack);
         if (key == null) {
             return 0;
         }
-        long accepted = storage.insert(key, amount, simulate ? Actionable.SIMULATE : Actionable.MODULATE, SOURCE);
-        return (int) Math.min(Math.max(accepted, 0L), Integer.MAX_VALUE);
+        // 机器可能同时贴着多个 ME 网络：按顺序累加，第一个满了还能落到下一个。
+        int remaining = amount;
+        for (MEStorage storage : storages) {
+            if (remaining <= 0) {
+                break;
+            }
+            long accepted = storage.insert(key, remaining, simulate ? Actionable.SIMULATE : Actionable.MODULATE, SOURCE);
+            if (accepted > 0L) {
+                remaining -= (int) Math.min(accepted, (long) remaining);
+            }
+        }
+        return amount - remaining;
     }
 
     static int drain(AeOutputCapable machine) {
@@ -73,8 +87,8 @@ final class Ae2Output {
             // Idle machine: do not even walk the six neighbours, this runs every tick.
             return 0;
         }
-        MEStorage storage = findStorage(level, machine.getBlockPos(), machine);
-        if (storage == null) {
+        List<MEStorage> storages = findStorages(level, machine.getBlockPos(), machine);
+        if (storages.isEmpty()) {
             return 0;
         }
         int drained = 0;
@@ -88,11 +102,17 @@ final class Ae2Output {
             if (key == null) {
                 continue;
             }
-            int stored = stack.getCount();
-            long accepted = storage.insert(key, stored, Actionable.MODULATE, SOURCE);
-            if (accepted > 0L) {
-                int moved = machine.aeShrinkStored((int) Math.min(accepted, Integer.MAX_VALUE));
-                drained += moved;
+            int remaining = stack.getCount();
+            for (MEStorage storage : storages) {
+                if (remaining <= 0) {
+                    break;
+                }
+                long accepted = storage.insert(key, remaining, Actionable.MODULATE, SOURCE);
+                if (accepted > 0L) {
+                    int moved = machine.aeShrinkStored((int) Math.min(accepted, Integer.MAX_VALUE));
+                    drained += moved;
+                    remaining -= moved;
+                }
             }
         }
         return drained;
@@ -143,39 +163,52 @@ final class Ae2Output {
         return null;
     }
 
-    /** First neighbour that exposes a booted grid node with network storage, or {@code null}. */
-    private static MEStorage findStorage(Level level, BlockPos origin, AeOutputCapable machine) {
-        // The side that worked last time is tried first: the six way scan is the hot path here and a
-        // quick look at one neighbour is enough as long as the cable stays where it is. A stale hint
-        // is dropped immediately; the MEStorage itself is never cached (it would void items).
+    /**
+     * Every ME network reachable from the machine's six neighbours (the side that worked last time
+     * is tried first). Networks are de-duplicated by grid identity, so a cable wrapped around two
+     * sides of the machine is still only offered once. The MEStorage itself is never cached.
+     */
+    private static List<MEStorage> findStorages(Level level, BlockPos origin, AeOutputCapable machine) {
         Direction hint = machine.getAeSideHint();
-        if (hint != null) {
-            MEStorage cached = storageAt(level, origin, hint);
-            if (cached != null) {
-                return cached;
-            }
-            machine.setAeSideHint(null);
-        }
+        List<MEStorage> storages = new ArrayList<>(2);
+        List<IGrid> grids = new ArrayList<>(2);
+        boolean hintWorked = hint != null && collect(level, origin, hint, storages, grids);
+        Direction firstWorking = hintWorked ? hint : null;
         for (Direction side : Direction.values()) {
-            MEStorage storage = storageAt(level, origin, side);
-            if (storage != null) {
-                machine.setAeSideHint(side);
-                return storage;
+            if (side == hint) {
+                continue;
+            }
+            if (collect(level, origin, side, storages, grids) && firstWorking == null) {
+                firstWorking = side;
             }
         }
-        return null;
+        if (hint != null && !hintWorked) {
+            machine.setAeSideHint(firstWorking);
+        } else if (firstWorking != null && !firstWorking.equals(hint)) {
+            machine.setAeSideHint(firstWorking);
+        }
+        return storages;
     }
 
-    private static MEStorage storageAt(Level level, BlockPos origin, Direction side) {
+    /** Adds the network storage behind one side unless the same grid was already collected. */
+    private static boolean collect(Level level, BlockPos origin, Direction side,
+                                   List<MEStorage> storages, List<IGrid> grids) {
         IGrid grid = gridAt(level, origin, side);
         if (grid == null) {
-            return null;
+            return false;
+        }
+        for (IGrid known : grids) {
+            if (known == grid) {
+                return false;
+            }
         }
         IStorageService service = grid.getService(IStorageService.class);
         if (service == null) {
-            return null;
+            return false;
         }
-        return service.getInventory();
+        grids.add(grid);
+        storages.add(service.getInventory());
+        return true;
     }
 
     /** The booted grid behind one specific side, or {@code null}. */
