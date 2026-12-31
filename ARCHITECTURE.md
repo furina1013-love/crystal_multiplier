@@ -77,9 +77,9 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
 | 文件 | 干什么的 |
 | --- | --- |
 | `CrystalMultiplierBlock.java` | 四档共用的方块类（`BlockTile`）。外观 / 朝向 / 激活态由 Mekanism 属性负责；1.20.1 还负责把方块实体的比较器信号转发给方块。 |
-| `CrystalMultiplierBlockEntity.java` | 增殖机核心：种子槽 + 输出槽（`CrystalSlot`）+ 能量容器 + 侧面配置（`TileComponentConfig`）+ 自动弹射（`TileComponentEjector`）；`onUpdateServer` 主循环（`findRecipe` 经 `SeedRecipeMemo` 缓存 → 算并行 → 判定能否接收 → 耗电推进进度 → 产出）；AE 回网（`Ae2Compat`）；比较器信号；产出音效；升级数据在迁移时保存/恢复（`CrystalUpgradeData`）；NBT 存读与客户端同步字段（`addContainerTrackers`）。 |
+| `CrystalMultiplierBlockEntity.java` | 增殖机核心：充电槽（`EnergyInventorySlot`，容器第 0 个槽位）+ 种子槽 + 输出槽（`CrystalSlot`）+ 能量容器 + 侧面配置（`TileComponentConfig`）+ 自动弹射（`TileComponentEjector`）；`onUpdateServer` 主循环（`findRecipe` 经 `SeedRecipeMemo` 缓存 → 算并行 → 判定能否接收 → 耗电推进进度 → 产出）；AE 回网（`Ae2Compat`）；比较器信号；产出音效；升级数据在迁移时保存/恢复（`CrystalUpgradeData`）；NBT 存读与客户端同步字段（`addContainerTrackers`）。 |
 | `CrystalMultiplierMenu.java` | 容器菜单：把种子槽 / 输出槽挂上屏幕，注册同步字段，处理按钮。 |
-| `CrystalSlot.java` | 增殖机专用槽位：可保存超过 64 的数量（1.20.1 靠 ItemStack / FriendlyByteBuf Mixin 支持超过 127），带「真实数量」计数（`getStoredCount` / `shrinkStored`）。 |
+| `CrystalSlot.java` | 增殖机专用槽位：可保存超过 64 的数量（1.20.1 靠 ItemStack / FriendlyByteBuf Mixin 支持超过 127；1.21.1 用 `extra` 隐藏溢出），带「真实数量」计数（`getStoredCount` / `shrinkStored`），并覆写 `setStackSize` 统一走 `write()` 保持「可见 + 溢出」一致。 |
 | `CrystalUpgradeData.java` | 升级迁移时携带的数据快照（`IUpgradeData`，内部就一个 CompoundTag）。 |
 | `SeedRecipeMemo.java` | 增殖机的「种子 → 配方」查找缓存（包内可见）：记住上次的种子（只留 1 个的副本）与匹配到的配方，种子没变直接命中，不再每 tick 遍历全部增殖配方；`RecipeManager` 换实例（/reload）时作废。 |
 | `MultiplierMath.java` | **纯计算**（不碰状态，方便单测）：`speedFactor`（速度卡 → 并行放大）、`energyFactor`（能量卡 → 省电）、`parallelLanes`（种子数 + 系数 → 并行线数，封顶）、`itemsPerBatch`、`batchTicks`（批次耗时）、`energyPerTick`（每 tick 耗能）。改耗电 / 速度公式只改这里。 |
@@ -176,7 +176,7 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
 
 ### 3.1 增殖机一个 tick（`CrystalMultiplierBlockEntity#onUpdateServer`）
 
-1. `findRecipe()`：按种子槽物品匹配 `CrystalMultiplicationRecipe`；
+1. `findRecipe()`：按种子槽物品匹配 `CrystalMultiplicationRecipe`（经 `SeedRecipeMemo` 缓存）；充电槽先 `fillContainerOrConvert()` 搬一次能量；
 2. `seedValid = !seed.isEmpty() && seedCount >= perParallel`；`perParallel` 来自配方，0 则用配置 `crystalsPerParallel`；
 3. `MultiplierMath.parallelLanes(...)` → `parallelism`（种子数 ÷ 每并行数量 × 速度卡系数，封顶 `maxParallel`）；
 4. 有配方且能工作时：`MultiplierMath.itemsPerBatch` 得本批产物数量，`canAccept` 判定（AE 模拟插入 → 输出槽模拟插入）；

@@ -23,6 +23,7 @@ import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
 import mekanism.common.inventory.container.sync.SyncableDouble;
 import mekanism.common.inventory.container.sync.SyncableInt;
+import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.component.ITileComponent;
@@ -83,6 +84,8 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     private List<CrystalSlot> outputSlots;
 
     private MachineEnergyContainer<CrystalMultiplierBlockEntity> energyContainer;
+    /** 充电槽（Mekanism 标准能量物品槽），位于 GUI 左上角。 */
+    private EnergyInventorySlot energySlot;
     private TileComponentConfig configComponent;
     private TileComponentEjector ejectorComponent;
 
@@ -154,7 +157,11 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         this.outputSlots = new ArrayList<>();
+        // 充电槽（Mekanism 标准能量物品槽）放在容器槽位的最前面：菜单用「总槽位 - 36 - 机器槽位数」
+        // 定位种子槽，所以它必须排在种子槽与产物槽之前，机器槽位才能保持连续。
+        this.energySlot = EnergyInventorySlot.fillOrConvert(this.energyContainer, this::getLevel, listener, 7, 13);
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        builder.addSlot(this.energySlot);
         this.seedSlot = CrystalSlot.seed(this::getSeedCapacity, listener, 26, 40);
         builder.addSlot(this.seedSlot);
         CrystalTier tier = this.getTier();
@@ -198,6 +205,10 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
             // as an item input in the side configuration. Energy is handled by its own config below.
             List<IInventorySlot> outputs = List.copyOf(this.outputSlots);
             itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputs));
+            if (this.energySlot != null) {
+                // 充电槽在侧面配置里是 ENERGY 项：默认只有背面（setDefaults 给 ENERGY 的默认面）能放电池。
+                itemConfig.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, List.of(this.energySlot)));
+            }
             itemConfig.setDefaults();
             // Expose item output on every side except the back, which stays the energy input.
             itemConfig.setDataType(DataType.OUTPUT, RelativeSide.FRONT, RelativeSide.LEFT,
@@ -226,6 +237,11 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
 
     public MachineEnergyContainer<CrystalMultiplierBlockEntity> getEnergyContainer() {
         return this.energyContainer;
+    }
+
+    /** 充电槽；GUI 与管道都通过它给机器充电 / 给物品充电。 */
+    public EnergyInventorySlot getEnergySlot() {
+        return this.energySlot;
     }
 
     public CrystalSlot getSeedSlot() {
@@ -325,6 +341,10 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         }
         if (this.configComponent == null) {
             this.setupComponents();
+        }
+        // 充电槽每 tick 把物品里的能量搬进能量容器（Mekanism 原版机器在 onUpdateServer 里做同样的事）。
+        if (this.energySlot != null) {
+            this.energySlot.fillContainerOrConvert();
         }
 
         CrystalMultiplicationRecipe recipe = this.findRecipe();
@@ -563,6 +583,10 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
             slots.add(slot.serializeNBT());
         }
         tag.put("Slots", slots);
+        if (this.energySlot != null) {
+            // 充电槽里的电池 / 工具跟着升级走，换档位时不会掉。
+            tag.put("ChargeSlot", this.energySlot.serializeNBT());
+        }
         CompoundTag components = new CompoundTag();
         for (ITileComponent component : this.getComponents()) {
             component.write(components);
@@ -604,6 +628,9 @@ public class CrystalMultiplierBlockEntity extends TileEntityMekanism implements 
         List<CrystalSlot> machine = this.getMachineSlots();
         for (int i = 0; i < Math.min(slots.size(), machine.size()); i++) {
             machine.get(i).deserializeNBT(slots.getCompound(i));
+        }
+        if (this.energySlot != null && tag.contains("ChargeSlot", Tag.TAG_COMPOUND)) {
+            this.energySlot.deserializeNBT(tag.getCompound("ChargeSlot"));
         }
         if (this.configComponent == null) {
             this.setupComponents();

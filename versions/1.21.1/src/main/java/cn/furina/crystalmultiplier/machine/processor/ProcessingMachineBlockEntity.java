@@ -442,6 +442,10 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         if (this.configComponent == null) {
             this.setupComponents();
         }
+        // 充电槽每 tick 把物品里的能量搬进能量容器（Mekanism 原版机器在 onUpdateServer 里做同样的事）。
+        if (this.energySlot != null) {
+            this.energySlot.fillContainerOrConvert();
+        }
         // The redstone flag is normally refreshed from BlockTile#neighborChanged; doing it here too
         // means a machine that was loaded with a signal already applied still sees it on tick one.
         this.updatePower();
@@ -678,6 +682,10 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
             slots.add(slot.serializeNBT(provider));
         }
         tag.put("Slots", slots);
+        if (this.energySlot != null) {
+            // 充电槽里的电池 / 工具跟着升级走，换档位时不会掉。
+            tag.put("ChargeSlot", this.energySlot.serializeNBT(provider));
+        }
         CompoundTag components = new CompoundTag();
         for (ITileComponent component : this.getComponents()) {
             component.write(components, provider);
@@ -709,6 +717,9 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         List<ProcessingSlot> machine = this.getMachineSlots();
         for (int i = 0; i < Math.min(slots.size(), machine.size()); i++) {
             machine.get(i).deserializeNBT(provider, slots.getCompound(i));
+        }
+        if (this.energySlot != null && tag.contains("ChargeSlot", Tag.TAG_COMPOUND)) {
+            this.energySlot.deserializeNBT(provider, tag.getCompound("ChargeSlot"));
         }
         if (this.configComponent == null) {
             this.setupComponents();

@@ -102,7 +102,9 @@ final class Ae2Output {
             if (key == null) {
                 continue;
             }
-            int remaining = stack.getCount();
+            // 用槽位的总存量而不是可见栈数量：1.21.1 的 CrystalSlot 把超出物品堆叠上限的部分藏在
+            // extra 里，getCount() 才是真实总量（1.20.1 两者相同），否则每 tick 只能搬走 64 个。
+            int remaining = output.getCount();
             for (MEStorage storage : storages) {
                 if (remaining <= 0) {
                     break;

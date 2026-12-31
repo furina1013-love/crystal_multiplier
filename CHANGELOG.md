@@ -10,6 +10,11 @@
 - 拆掉 `content/` 大杂烩包，按模块归位：三台机器各占 `machine/multiplier` / `machine/processor` / `machine/crafter`，档位枚举去 `machine/common`，配方数据类型去 `recipe/`，自动配方生成去 `recipe/auto/`，AE 输出接口去 `compat/ae2/`，调试类去 `debug/`，菜单类跟着各自的机器走；客户端拆成 `client/screen`、`client/event`、`client/tooltip`。
 - 主类 `CrystalMultiplierMod` 只留入口；所有注册表搬到 `registry/ModRegistry`，原来的大 static 块按机器拆成 5 个语义化方法（`registerCrystalMultipliers` / `registerRecipes` / `registerProcessingMachines` / `registerCraftingMachine` / `registerCreativeTab`）。
 - 纯数值计算抽成独立类：`machine/multiplier/MultiplierMath`（并行线数 / 批次耗时 / 每 tick 耗能）、`machine/processor/ProcessingMath`（每列耗时 / 耗能），方块实体只负责读状态、调计算、写状态。
+- 增殖机新增**充电槽**（GUI 左上角 (7,13)，与处理机一致）：放入电池 / 可充能工具即可供电或充电，每 tick 搬运一次；侧面配置里是 `ENERGY` 项，默认只从背面放入；升级档位时槽内物品随升级数据保留。
+- 修复处理机充电槽**从未生效**：`EnergyInventorySlot.fillContainerOrConvert()` 以前从没被调用，充电槽放东西不会搬运能量；现在增殖机与处理机都在 `onUpdateServer` 里每 tick 调用（与 Mekanism 原版机器一致）。
+- 两台机器的升级数据（`ChargeSlot`）补上充电槽内容，用 Mekanism 工厂安装器升级档位时槽里的电池不会掉。
+- 1.21.1 的 AE 回网改按槽位**总存量**（`getCount()`）搬运，隐藏溢出（>64）一次就能搬完，不再每 tick 只搬 64 个。
+- 1.21.1 `CrystalSlot` 覆写 `setStackSize`：默认实现直接改可见栈数量、绕过 `write()`，会让「可见 + 溢出」错位甚至写出超过 codec 上限的数量；现在统一走 `write()`。
 - 性能：增殖机的种子→配方查找加缓存（`SeedRecipeMemo`），不再每 tick 遍历全部增殖配方；与处理机已有的 `ColumnRecipeMemo` 同款。
 - 修两版不一致：1.20.1 的自动配方写死并行数 16，不读 `crystalsPerParallel` 配置（1.21.1 读配置）；现在两版都读配置，默认值 16 与旧行为一致。
 - 自动配方的候选循环补上「已被数据包配方覆盖就跳过」的去重，避免同一种子出现两条配方。

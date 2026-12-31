@@ -140,6 +140,30 @@ public class CrystalSlot extends BasicInventorySlot {
         return this.insert(stack, action);
     }
 
+    /**
+     * BasicInventorySlot 的默认实现直接改可见栈的数量，绕过 {@link #write(ItemStack, int)}：
+     * 1.21.1 里可见栈最多只装物品自身的堆叠上限（通常 64），其余在 {@link #extra} 里，
+     * 直接改可见数量会让「可见 + 溢出」错位，甚至把 512 这种超过 codec 上限的数量写进可见栈。
+     * 这里统一走 write()，与 insert / extract / shrinkStored 同一条路径。
+     */
+    @Override
+    public int setStackSize(int size, Action action) {
+        if (this.current.isEmpty()) {
+            return 0;
+        }
+        int clamped = Math.max(0, Math.min(this.getCapacity(), size));
+        if (clamped <= 0) {
+            if (action.execute()) {
+                this.write(ItemStack.EMPTY, 0);
+            }
+            return 0;
+        }
+        if (action.execute() && clamped != this.getStoredCount()) {
+            this.write(this.current, clamped);
+        }
+        return clamped;
+    }
+
     @Override
     public ItemStack extractItem(int amount, Action action, AutomationType automationType) {
         if (this.isEmpty() || amount <= 0) {
