@@ -75,10 +75,6 @@ public class CrystalMultiplierScreen extends GuiConfigurableTile<CrystalMultipli
             if (stored > visible && visible > 0) {
                 String text = Integer.toString(stored);
                 Slot slot = this.menu.slots.get(start + i);
-                // TODO(1.21.1): GuiGraphics#drawString(Font, String, int, int, int, boolean) could not be
-                //  javap-checked offline (no 1.21.1 Minecraft artifact on this machine; Mek/AE2 only use the
-                //  FormattedCharSequence overload). Long standing vanilla signature - confirm on first compile.
-                //  Slot#x / Slot#y are verified (AE2/Mek read them in 1.21.1).
                 guiGraphics.drawString(this.font, text, slot.x + 17 - this.font.width(text), slot.y + 9, 0xFFFFFF, true);
             }
         }

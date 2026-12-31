@@ -76,7 +76,7 @@ Mek 机器挖掉会把内容存进物品 NBT，再放下能恢复。现在应该
 
 ## B. 水晶增殖机
 
-### B1. 删掉动态贴图死代码
+### B1. 删掉动态贴图死代码（✅ 2.2.0 已删：两版 client/texture/ 与 tools/test_faces.py、CI 对应步骤一起移除）
 `client/RandomSideTextures.java`、`client/SideFaceAssignment.java` 已经不注册了（动态贴图有问题，2.0.13 改回静态）。
 留着的唯一作用是让读代码的人困惑。**建议直接删**，并在 CHANGELOG 写一句。
 - 风险：零（已确认：除自身文件外没有任何引用，两个源码树都没有）。
@@ -133,7 +133,7 @@ Productive Bees 的「输出到 AE」是可配置的：优先回网、网满则�
 
 ## D. 工程与流程
 
-### D1. 单测：分配算法与配方匹配
+### D1. 单测：分配算法与配方匹配（部分：2.2.0 起 MultiplierMath / ProcessingMath 有 tools/test_math.py；结构有 test_arch.py）
 `tools/` 下已有 Python 检查。真正该有单测的是「每 tick 平分算法」和「`ProcessingRecipe#matches`」。
 - 做法：纯 Java 逻辑抽成静态方法 + JUnit5（Gradle 已有 `test` 任务？需要加依赖）。
 - 风险：低。

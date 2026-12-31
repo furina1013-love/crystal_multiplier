@@ -477,34 +477,10 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     }
 
 
-    /** Per column recipe memo: the last input stack and the recipe it resolved to. */
-    private final ItemStack[] recipeMemoStack = new ItemStack[ProcessingLayout.MAX_COLUMNS];
-    private final ProcessingRecipe[] recipeMemoRecipe = new ProcessingRecipe[ProcessingLayout.MAX_COLUMNS];
-    /** The RecipeManager instance the memo was built against; a datapack reload replaces it. */
-    private net.minecraft.world.item.crafting.RecipeManager recipeMemoManager;
-
-    /**
-     * Per column recipe lookup memo. Scanning every recipe for every column every tick is what
-     * makes a wall of full machines eat server ticks: the recipe only depends on the input stack,
-     * so the hit is remembered until the stack changes or the recipe manager is replaced.
-     */
-    @Nullable
-    private ProcessingRecipe findRecipeMemoized(int column, ItemStack input) {
-        net.minecraft.world.item.crafting.RecipeManager manager = this.level.getRecipeManager();
-        if (manager != this.recipeMemoManager) {
-            this.recipeMemoManager = manager;
-            java.util.Arrays.fill(this.recipeMemoStack, null);
-            java.util.Arrays.fill(this.recipeMemoRecipe, null);
-        }
-        ItemStack memoStack = this.recipeMemoStack[column];
-        if (memoStack != null && ItemStack.isSameItemSameComponents(memoStack, input)) {
-            return this.recipeMemoRecipe[column];
-        }
-        ProcessingRecipe recipe = this.findRecipe(input);
-        this.recipeMemoStack[column] = input.isEmpty() ? ItemStack.EMPTY : input.copyWithCount(1);
-        this.recipeMemoRecipe[column] = recipe;
-        return recipe;
-    }
+    /** 每列配方查找缓存；输入没变就直接命中，/reload 换了 RecipeManager 就整表作废。 */
+    private final ColumnRecipeMemo recipeMemo = new ColumnRecipeMemo();
+    /** 缓存未命中时怎么找配方（就是本类的 findRecipe）。 */
+    private final java.util.function.Function<ItemStack, ProcessingRecipe> recipeResolver = this::findRecipe;
 
     /** Installed speed cards, capped so the shift above cannot overflow. */
     private int speedUpgrades() {
@@ -546,7 +522,9 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
         }
         ProcessingSlot input = this.inputSlots.get(column);
         ProcessingSlot output = this.outputSlots.get(column);
-        ProcessingRecipe recipe = canFunction ? this.findRecipeMemoized(column, input.getStack()) : null;
+        ProcessingRecipe recipe = canFunction
+                ? this.recipeMemo.find(column, input.getStack(), this.level.getRecipeManager(), this.recipeResolver)
+                : null;
         if (recipe == null) {
             this.progress[column] = 0.0D;
             this.ticksRequired[column] = 0;

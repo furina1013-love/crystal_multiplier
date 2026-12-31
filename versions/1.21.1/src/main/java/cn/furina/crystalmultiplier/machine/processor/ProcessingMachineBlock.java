@@ -13,7 +13,8 @@ import org.jetbrains.annotations.Nullable;
 import cn.furina.crystalmultiplier.machine.common.CrystalTier;
 
 /**
- * The single tier of the generic processing machine. Like the crystal multiplier it is a
+ * One of the four tiers of the generic processing machine (tier is passed in from ModRegistry).
+ * Like the crystal multiplier it is a
  * {@link BlockTile}, so Mekanism handles the facing, the active state and the GUI opening.
  *
  * <p>1.21.1 port notes: Mekanism 10.7 renamed {@code ItemRegistryObject#getItemStack(int)} to

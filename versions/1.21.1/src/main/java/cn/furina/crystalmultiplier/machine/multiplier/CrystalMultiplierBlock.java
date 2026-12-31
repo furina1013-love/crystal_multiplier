@@ -41,10 +41,6 @@ public class CrystalMultiplierBlock extends BlockTile<CrystalMultiplierBlockEnti
         return this.tier;
     }
 
-    // TODO(1.21.1): Block#playerWillDestroy(Level, BlockPos, BlockState, Player) and the static
-    //  Block#popResource(Level, BlockPos, ItemStack) could not be checked against the 1.21.1 bytecode
-    //  offline (neither Mek/AE2/JEI calls them, so there was nothing to compare with). Both are long
-    //  standing vanilla Block signatures - verify on the first compile.
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide) {

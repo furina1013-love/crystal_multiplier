@@ -137,15 +137,6 @@ public final class AutoCrystalRecipes extends SimplePreparableReloadListener<Voi
     /** Same shape as the data pack recipes: 2 crystals out. */
     private static final int RESULT_COUNT = 2;
 
-    /** Mod whose crystal catalyser recipes are mirrored (AE2 Lightning Tech). */
-    private static final String CATALYZER_MODID = "ae2lt";
-
-    /** Folder those recipes live in. */
-    private static final String CATALYZER_RECIPE_DIR = "recipes/crystal_catalyzer";
-
-    /** One second per batch, the catalyser's minimum processing time. */
-    private static final int CATALYZER_TICKS = 20;
-
     private final RecipeManager recipeManager;
 
     public AutoCrystalRecipes(RecipeManager recipeManager) {

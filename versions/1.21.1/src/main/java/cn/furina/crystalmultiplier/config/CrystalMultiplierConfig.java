@@ -54,9 +54,6 @@ public final class CrystalMultiplierConfig {
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
-        // TODO(1.21.1): the multi-line comment("a", "b", ...) form is the Forge varargs overload; only the
-        //  single-argument comment(String) shows up in the 1.21.1 bytecode I could inspect offline. If the
-        //  first compile rejects the varargs calls, join the lines into one string instead.
         builder.comment("Crystal Multiplier: parallelism, seed slot, speed and output settings")
                 .translation(LANG_PREFIX)
                 .push("machine");

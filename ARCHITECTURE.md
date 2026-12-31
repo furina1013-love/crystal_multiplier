@@ -88,11 +88,12 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
 | 文件 | 干什么的 |
 | --- | --- |
 | `ProcessingMachineBlock.java` | 四档处理机共用的方块类（`BlockTile`）。 |
-| `ProcessingMachineBlockEntity.java` | 处理机核心：每列一对输入/输出槽（列数 = `CrystalTier.getFactoryProcesses()`，3/5/7/9）+ 共享能量容器 + 侧面配置 + 自动弹射。`onUpdateServer` 里 `tickColumn` 逐列处理：配方记忆缓存（`findRecipeMemoized`）→ 能否接收输出 → 算耗时/耗能 → 抽能推进度 → 完成时消耗 1 个输入并产出；能量卡生效（`refreshEnergyUpgrades`）；AE 回网；比较器；NBT（每条列一组进度/耗时/耗能）。槽位坐标来自 `ProcessingLayout`。 |
+| `ProcessingMachineBlockEntity.java` | 处理机核心：每列一对输入/输出槽（列数 = `CrystalTier.getFactoryProcesses()`，3/5/7/9）+ 共享能量容器 + 侧面配置 + 自动弹射。`onUpdateServer` 里 `tickColumn` 逐列处理：配方查找缓存（`ColumnRecipeMemo`）→ 能否接收输出 → 算耗时/耗能 → 抽能推进度 → 完成时消耗 1 个输入并产出；能量卡生效（`refreshEnergyUpgrades`）；AE 回网；比较器；NBT（每条列一组进度/耗时/耗能）。槽位坐标来自 `ProcessingLayout`。 |
 | `ProcessingMachineMenu.java` | 处理机容器菜单（槽位 + 按钮 + 同步）。 |
 | `ProcessingSlot.java` | 处理机槽位（输入 / 输出限制）。 |
 | `ProcessingUpgradeData.java` | 处理机升级快照。 |
 | `ProcessingMath.java` | **纯计算**：速度卡每张把单次操作耗时折半（`>>`）、每 tick 耗能翻倍（`<<`）；`ticksRequired` / `energyPerTick`。改处理机速度 / 耗电公式只改这里。 |
+| `ColumnRecipeMemo.java` | 处理机每列的配方查找缓存（包内可见，仅 `ProcessingMachineBlockEntity` 使用）：记住上次的输入（只留 1 个的副本）和解析到的配方，输入没变直接命中、不再遍历全部配方；`RecipeManager` 换实例（/reload）时整表作废。 |
 | `ProcessingLayout.java` | 处理机 GUI 的**布局常量与坐标计算**（纯数值）：`MAX_COLUMNS`、`INPUT_SLOT_Y` / `OUTPUT_SLOT_Y` / `PROGRESS_Y`、`PROGRESS_CLICK_X` / `WIDTH`、`baseX` / `baseXMult` / `guiWidth` / `progressX`。屏幕、JEI、自动配方日志和方块实体槽位初始化都读这里，是「处理机界面长什么样」的唯一来源。 |
 
 ### 2.7 `machine.crafter` —— 合成机
@@ -293,6 +294,8 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
   - 菜单类跟着各自的机器走（原 `menu/` 包撤销）
   - 客户端：屏幕 → `client/screen`，事件订阅 → `client/event`，提示 → `client/tooltip`
 - 主类 `CrystalMultiplierMod` 从 260~296 行瘦身到入口：注册表整体搬到 `registry/ModRegistry`，并把原来的大 static 块按机器拆成 5 个语义化方法（`registerCrystalMultipliers` / `registerRecipes` / `registerProcessingMachines` / `registerCraftingMachine` / `registerCreativeTab`）。
+- 处理机的每列配方查找缓存抽成 `machine/processor/ColumnRecipeMemo`（包内可见的辅助类）。
+- 清理 1.21.1 移植期遗留的 `TODO(1.21.1)` 验证注记（相关调用已由 CI 编译验证）与 3 个未使用的私有常量。
 - 处理机 GUI 的布局常量与坐标计算抽成 `machine/processor/ProcessingLayout`（屏幕 / JEI / 自动配方日志 / 方块实体共用）。
 - 新增 `tools/test_math.py`（纯计算单元测试）与 `tools/test_arch.py`（结构守卫），并接入 CI。
 - 清理两版未使用的 import（1.20.1 34 处、1.21.1 26 处）。
