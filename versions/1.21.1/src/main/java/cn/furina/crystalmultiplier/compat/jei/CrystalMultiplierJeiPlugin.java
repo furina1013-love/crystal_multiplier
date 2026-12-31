@@ -5,7 +5,6 @@ import cn.furina.crystalmultiplier.registry.ModRegistry;
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.client.screen.CrystalMultiplierScreen;
 import cn.furina.crystalmultiplier.client.screen.ProcessingMachineScreen;
-import cn.furina.crystalmultiplier.machine.processor.ProcessingMachineBlockEntity;
 import cn.furina.crystalmultiplier.recipe.CrystalMultiplicationRecipe;
 import cn.furina.crystalmultiplier.recipe.ProcessingRecipe;
 import com.mojang.logging.LogUtils;

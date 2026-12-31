@@ -2,7 +2,6 @@ package cn.furina.crystalmultiplier.machine.crafter;
 
 import cn.furina.crystalmultiplier.registry.ModRegistry;
 
-import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

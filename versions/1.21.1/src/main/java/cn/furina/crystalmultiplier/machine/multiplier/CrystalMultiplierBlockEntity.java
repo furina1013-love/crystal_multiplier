@@ -4,7 +4,6 @@ import cn.furina.crystalmultiplier.compat.ae2.Ae2Compat;
 import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;

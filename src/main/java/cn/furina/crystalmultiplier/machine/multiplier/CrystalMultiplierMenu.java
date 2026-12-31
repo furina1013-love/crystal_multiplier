@@ -2,10 +2,8 @@ package cn.furina.crystalmultiplier.machine.multiplier;
 
 import cn.furina.crystalmultiplier.registry.ModRegistry;
 
-import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.machine.multiplier.CrystalMultiplierBlockEntity;
 import cn.furina.crystalmultiplier.machine.multiplier.CrystalSlot;
-import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;

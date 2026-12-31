@@ -2,7 +2,6 @@ package cn.furina.crystalmultiplier.recipe.auto;
 
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;

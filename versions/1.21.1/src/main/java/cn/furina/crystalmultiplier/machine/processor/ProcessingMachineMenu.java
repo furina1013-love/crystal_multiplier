@@ -2,7 +2,6 @@ package cn.furina.crystalmultiplier.machine.processor;
 
 import cn.furina.crystalmultiplier.registry.ModRegistry;
 
-import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.machine.processor.ProcessingMachineBlockEntity;
 import cn.furina.crystalmultiplier.machine.processor.ProcessingSlot;
 import java.util.List;

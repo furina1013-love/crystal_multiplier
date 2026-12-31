@@ -2,7 +2,6 @@ package cn.furina.crystalmultiplier.machine.crafter;
 
 import cn.furina.crystalmultiplier.registry.ModRegistry;
 
-import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.machine.crafter.CraftingMachineBlockEntity;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.world.entity.player.Inventory;

@@ -2,7 +2,6 @@ package cn.furina.crystalmultiplier.machine.multiplier;
 
 import cn.furina.crystalmultiplier.registry.ModRegistry;
 
-import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.compat.ae2.Ae2Compat;
 import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
 import java.util.ArrayList;

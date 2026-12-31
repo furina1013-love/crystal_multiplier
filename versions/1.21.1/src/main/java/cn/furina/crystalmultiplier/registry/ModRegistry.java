@@ -1,8 +1,5 @@
 package cn.furina.crystalmultiplier.registry;
 
-import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
-import cn.furina.crystalmultiplier.recipe.auto.AutoCrystalRecipes;
-import cn.furina.crystalmultiplier.recipe.auto.AutoProcessingRecipes;
 import cn.furina.crystalmultiplier.recipe.CrystalMultiplicationRecipe;
 import cn.furina.crystalmultiplier.machine.multiplier.CrystalMultiplierBlock;
 import cn.furina.crystalmultiplier.machine.multiplier.CrystalMultiplierBlockEntity;
@@ -39,11 +36,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;

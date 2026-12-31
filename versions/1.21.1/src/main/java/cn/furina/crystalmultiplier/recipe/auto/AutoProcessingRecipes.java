@@ -1,5 +1,7 @@
 package cn.furina.crystalmultiplier.recipe.auto;
 
+import cn.furina.crystalmultiplier.machine.processor.ProcessingLayout;
+
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
 import com.google.gson.JsonElement;
@@ -150,16 +152,16 @@ public final class AutoProcessingRecipes extends SimplePreparableReloadListener<
             StringBuilder inputs = new StringBuilder();
             StringBuilder arrows = new StringBuilder();
             for (int i = 0; i < columns; i++) {
-                inputs.append(ProcessingMachineBlockEntity.baseX(tier) + i * ProcessingMachineBlockEntity.baseXMult(tier))
+                inputs.append(ProcessingLayout.baseX(tier) + i * ProcessingLayout.baseXMult(tier))
                         .append(i + 1 < columns ? ", " : "");
-                arrows.append(ProcessingMachineBlockEntity.progressX(tier, i)).append(i + 1 < columns ? ", " : "");
+                arrows.append(ProcessingLayout.progressX(tier, i)).append(i + 1 < columns ? ", " : "");
             }
             CrystalMultiplierDebug.line("- " + tier.getSerializedName()
                     + ": columns=" + columns
-                    + "  gui=" + ProcessingMachineBlockEntity.guiWidth(tier) + "x166"
-                    + "  inputY=" + ProcessingMachineBlockEntity.INPUT_SLOT_Y
-                    + "  outputY=" + ProcessingMachineBlockEntity.OUTPUT_SLOT_Y
-                    + "  arrowY=" + ProcessingMachineBlockEntity.PROGRESS_Y);
+                    + "  gui=" + ProcessingLayout.guiWidth(tier) + "x166"
+                    + "  inputY=" + ProcessingLayout.INPUT_SLOT_Y
+                    + "  outputY=" + ProcessingLayout.OUTPUT_SLOT_Y
+                    + "  arrowY=" + ProcessingLayout.PROGRESS_Y);
             CrystalMultiplierDebug.line("    slot x = [" + inputs + "]");
             CrystalMultiplierDebug.line("    arrow x = [" + arrows + "]");
         }

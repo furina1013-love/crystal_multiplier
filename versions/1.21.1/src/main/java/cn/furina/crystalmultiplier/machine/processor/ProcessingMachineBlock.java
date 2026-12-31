@@ -1,18 +1,10 @@
 package cn.furina.crystalmultiplier.machine.processor;
 
-import mekanism.api.Action;
-import mekanism.common.inventory.slot.BasicInventorySlot;
-import mekanism.api.AutomationType;
-import mekanism.api.Upgrade;
 import mekanism.common.block.prefab.BlockTile;
 import mekanism.common.content.blocktype.BlockTypeTile;
-import mekanism.common.registries.MekanismItems;
-import mekanism.common.tile.component.TileComponentUpgrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;

@@ -1,5 +1,7 @@
 package cn.furina.crystalmultiplier.client.screen;
 
+import cn.furina.crystalmultiplier.machine.processor.ProcessingLayout;
+
 import cn.furina.crystalmultiplier.machine.common.CrystalTier;
 import cn.furina.crystalmultiplier.machine.processor.ProcessingMachineBlockEntity;
 import cn.furina.crystalmultiplier.machine.processor.ProcessingMachineMenu;
@@ -38,12 +40,12 @@ public class ProcessingMachineScreen extends GuiConfigurableTile<ProcessingMachi
         super.addGuiElements();
         this.addRenderableWidget(new GuiVerticalPowerBar(this, this.tile.getEnergyContainer(), this.imageWidth - 12, 16, 52));
         this.addRenderableWidget(new GuiEnergyTab(this, this.tile.getEnergyContainer(), this.tile::getActive));
-        int baseX = ProcessingMachineBlockEntity.baseX(this.tile.getTier());
-        int baseXMult = ProcessingMachineBlockEntity.baseXMult(this.tile.getTier());
+        int baseX = ProcessingLayout.baseX(this.tile.getTier());
+        int baseXMult = ProcessingLayout.baseXMult(this.tile.getTier());
         for (int i = 0; i < this.tile.getColumnCount(); i++) {
             int column = i;
             this.addRenderableWidget(new GuiProgress(() -> this.tile.getScaledProgress(column), ProgressType.DOWN, this,
-                    4 + baseX + i * baseXMult, ProcessingMachineBlockEntity.PROGRESS_Y));
+                    4 + baseX + i * baseXMult, ProcessingLayout.PROGRESS_Y));
         }
     }
 

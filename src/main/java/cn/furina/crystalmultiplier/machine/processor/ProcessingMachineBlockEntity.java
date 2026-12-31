@@ -2,7 +2,6 @@ package cn.furina.crystalmultiplier.machine.processor;
 
 import cn.furina.crystalmultiplier.registry.ModRegistry;
 
-import cn.furina.crystalmultiplier.CrystalMultiplierMod;
 import cn.furina.crystalmultiplier.compat.ae2.Ae2Compat;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,15 +10,12 @@ import mekanism.api.Upgrade;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.providers.IBlockProvider;
-import mekanism.api.RelativeSide;
-import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.math.FloatingLong;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
-import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
@@ -30,9 +26,6 @@ import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
-import mekanism.common.tile.component.config.ConfigInfo;
-import mekanism.common.tile.component.config.DataType;
-import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IRedstoneControl;
 import mekanism.common.tile.interfaces.ISideConfiguration;
 import mekanism.common.upgrade.IUpgradeData;
@@ -82,15 +75,6 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     /** Chime pitch; a bit higher than vanilla so it reads as "small pickup", not as a block. */
     private static final float EJECT_SOUND_PITCH = 1.4F;
 
-    /** Up to nine parallel columns, exactly like Mekanism's ultimate factory. */
-    public static final int MAX_COLUMNS = 9;
-    /** Slot rows copied from Mekanism's factories: input above, output below, arrow in between. */
-    public static final int INPUT_SLOT_Y = 13;
-    public static final int OUTPUT_SLOT_Y = 57;
-    public static final int PROGRESS_Y = 33;
-    /** Width of the arrow strip used as the JEI click area. */
-    public static final int PROGRESS_CLICK_X = 27;
-    public static final int PROGRESS_CLICK_WIDTH = 176;
 
     /** Never initialise slots here: super() calls getInitialInventory first. */
     @Nullable
@@ -99,39 +83,9 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     private java.util.List<ProcessingSlot> outputSlots;
 
     /** Per column progress, in "work ticks"; each column runs its own operation like a factory. */
-    private final double[] progress = new double[MAX_COLUMNS];
-    private final int[] ticksRequired = new int[MAX_COLUMNS];
-    private final int[] energyPerTick = new int[MAX_COLUMNS];
-
-    /** Left edge of the first column, matching Mekanism's factory GUI for the same tier. */
-    public static int baseX(CrystalTier tier) {
-        return switch (tier) {
-            case BASIC -> 55;
-            case ADVANCED -> 35;
-            case ELITE -> 29;
-            case ULTIMATE -> 27;
-        };
-    }
-
-    /** Distance between two columns, matching Mekanism's factory GUI for the same tier. */
-    public static int baseXMult(CrystalTier tier) {
-        return switch (tier) {
-            case BASIC -> 38;
-            case ADVANCED -> 26;
-            case ELITE -> 19;
-            case ULTIMATE -> 19;
-        };
-    }
-
-    /** GUI width: Mekanism widens the ultimate factory by 34 px, and nine columns need it. */
-    public static int guiWidth(CrystalTier tier) {
-        return tier == CrystalTier.ULTIMATE ? 210 : 176;
-    }
-
-    /** X of the progress arrow of one column. */
-    public static int progressX(CrystalTier tier, int column) {
-        return 4 + baseX(tier) + column * baseXMult(tier);
-    }
+    private final double[] progress = new double[ProcessingLayout.MAX_COLUMNS];
+    private final int[] ticksRequired = new int[ProcessingLayout.MAX_COLUMNS];
+    private final int[] energyPerTick = new int[ProcessingLayout.MAX_COLUMNS];
 
     private MachineEnergyContainer<ProcessingMachineBlockEntity> energyContainer;
     /** Charging slot, the same one every Mekanism machine has. */
@@ -262,19 +216,19 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         CrystalTier tier = this.getTier();
         int columns = tier.getFactoryProcesses();
-        int firstX = baseX(tier);
-        int step = baseXMult(tier);
+        int firstX = ProcessingLayout.baseX(tier);
+        int step = ProcessingLayout.baseXMult(tier);
         this.inputSlots = new ArrayList<>(columns);
         this.outputSlots = new ArrayList<>(columns);
         // All inputs first, then all outputs: the container order must match getMachineSlots(),
         // which the GUI uses to map a menu slot back to its stored count.
         for (int i = 0; i < columns; i++) {
             this.inputSlots.add(ProcessingSlot.input(() -> tier.getOutputStackLimit(),
-                    this::canInsertInput, null, listener, firstX + i * step, INPUT_SLOT_Y));
+                    this::canInsertInput, null, listener, firstX + i * step, ProcessingLayout.INPUT_SLOT_Y));
         }
         for (int i = 0; i < columns; i++) {
             this.outputSlots.add(ProcessingSlot.output(() -> tier.getOutputStackLimit(),
-                    listener, firstX + i * step, OUTPUT_SLOT_Y));
+                    listener, firstX + i * step, ProcessingLayout.OUTPUT_SLOT_Y));
         }
         // The side configuration must know the real slot lists, so it is built only now: Mekanism's
         // slot helper asks for it while creating the slots, and an early call would register empty
@@ -390,7 +344,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
 
     /** Progress of one column, 0-1; the GUI draws one arrow per column. */
     public double getScaledProgress(int column) {
-        if (column < 0 || column >= MAX_COLUMNS || this.ticksRequired[column] <= 0) {
+        if (column < 0 || column >= ProcessingLayout.MAX_COLUMNS || this.ticksRequired[column] <= 0) {
             return 0.0D;
         }
         return Math.min(1.0D, this.progress[column] / (double) this.ticksRequired[column]);
@@ -399,7 +353,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     /** Progress of the busiest column, used for the comparator and the tab icon. */
     public double getScaledProgress() {
         double best = 0.0D;
-        for (int i = 0; i < MAX_COLUMNS; i++) {
+        for (int i = 0; i < ProcessingLayout.MAX_COLUMNS; i++) {
             best = Math.max(best, this.getScaledProgress(i));
         }
         return best;
@@ -415,11 +369,11 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     }
 
     public int getEnergyPerTick(int column) {
-        return column >= 0 && column < MAX_COLUMNS ? this.energyPerTick[column] : 0;
+        return column >= 0 && column < ProcessingLayout.MAX_COLUMNS ? this.energyPerTick[column] : 0;
     }
 
     public int getTicksRequired(int column) {
-        return column >= 0 && column < MAX_COLUMNS ? this.ticksRequired[column] : 0;
+        return column >= 0 && column < ProcessingLayout.MAX_COLUMNS ? this.ticksRequired[column] : 0;
     }
 
     /**
@@ -502,8 +456,8 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
 
 
     /** Per column recipe memo: the last input stack and the recipe it resolved to. */
-    private final ItemStack[] recipeMemoStack = new ItemStack[MAX_COLUMNS];
-    private final ProcessingRecipe[] recipeMemoRecipe = new ProcessingRecipe[MAX_COLUMNS];
+    private final ItemStack[] recipeMemoStack = new ItemStack[ProcessingLayout.MAX_COLUMNS];
+    private final ProcessingRecipe[] recipeMemoRecipe = new ProcessingRecipe[ProcessingLayout.MAX_COLUMNS];
     /** The RecipeManager instance the memo was built against; a datapack reload replaces it. */
     private net.minecraft.world.item.crafting.RecipeManager recipeMemoManager;
 
@@ -532,7 +486,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
 
     /** How many parallel columns this machine has (3/5/7/9 by tier). */
     public int getColumnCount() {
-        return Math.min(MAX_COLUMNS, this.getTier().getFactoryProcesses());
+        return Math.min(ProcessingLayout.MAX_COLUMNS, this.getTier().getFactoryProcesses());
     }
 
     /**
@@ -753,7 +707,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        for (int i = 0; i < MAX_COLUMNS; i++) {
+        for (int i = 0; i < ProcessingLayout.MAX_COLUMNS; i++) {
             int column = i;
             container.track(SyncableDouble.create(() -> this.progress[column], value -> this.progress[column] = value));
             container.track(SyncableInt.create(() -> this.ticksRequired[column], value -> this.ticksRequired[column] = value));
@@ -774,7 +728,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     /** Serialises the per column progress/energy state. */
     private ListTag writeColumns() {
         ListTag columns = new ListTag();
-        for (int i = 0; i < MAX_COLUMNS; i++) {
+        for (int i = 0; i < ProcessingLayout.MAX_COLUMNS; i++) {
             CompoundTag column = new CompoundTag();
             column.putDouble("Progress", this.progress[i]);
             column.putInt("Ticks", this.ticksRequired[i]);
@@ -788,7 +742,7 @@ public class ProcessingMachineBlockEntity extends TileEntityMekanism implements 
     private void readColumns(CompoundTag tag) {
         if (tag.contains("ProcessingColumns", Tag.TAG_LIST)) {
             ListTag columns = tag.getList("ProcessingColumns", Tag.TAG_COMPOUND);
-            for (int i = 0; i < Math.min(columns.size(), MAX_COLUMNS); i++) {
+            for (int i = 0; i < Math.min(columns.size(), ProcessingLayout.MAX_COLUMNS); i++) {
                 CompoundTag column = columns.getCompound(i);
                 this.progress[i] = column.getDouble("Progress");
                 this.ticksRequired[i] = column.getInt("Ticks");

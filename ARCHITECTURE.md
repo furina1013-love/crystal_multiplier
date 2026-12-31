@@ -88,11 +88,12 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
 | 文件 | 干什么的 |
 | --- | --- |
 | `ProcessingMachineBlock.java` | 四档处理机共用的方块类（`BlockTile`）。 |
-| `ProcessingMachineBlockEntity.java` | 处理机核心：每列一对输入/输出槽（列数 = `CrystalTier.getFactoryProcesses()`，3/5/7/9）+ 共享能量容器 + 侧面配置 + 自动弹射。`onUpdateServer` 里 `tickColumn` 逐列处理：配方记忆缓存（`findRecipeMemoized`）→ 能否接收输出 → 算耗时/耗能 → 抽能推进度 → 完成时消耗 1 个输入并产出；能量卡生效（`refreshEnergyUpgrades`）；AE 回网；比较器；NBT（每条列一组进度/耗时/耗能）。还带有 GUI 布局常量（`baseX` / `baseXMult` / `guiWidth` / `progressX` / `INPUT_SLOT_Y` …）。 |
+| `ProcessingMachineBlockEntity.java` | 处理机核心：每列一对输入/输出槽（列数 = `CrystalTier.getFactoryProcesses()`，3/5/7/9）+ 共享能量容器 + 侧面配置 + 自动弹射。`onUpdateServer` 里 `tickColumn` 逐列处理：配方记忆缓存（`findRecipeMemoized`）→ 能否接收输出 → 算耗时/耗能 → 抽能推进度 → 完成时消耗 1 个输入并产出；能量卡生效（`refreshEnergyUpgrades`）；AE 回网；比较器；NBT（每条列一组进度/耗时/耗能）。槽位坐标来自 `ProcessingLayout`。 |
 | `ProcessingMachineMenu.java` | 处理机容器菜单（槽位 + 按钮 + 同步）。 |
 | `ProcessingSlot.java` | 处理机槽位（输入 / 输出限制）。 |
 | `ProcessingUpgradeData.java` | 处理机升级快照。 |
 | `ProcessingMath.java` | **纯计算**：速度卡每张把单次操作耗时折半（`>>`）、每 tick 耗能翻倍（`<<`）；`ticksRequired` / `energyPerTick`。改处理机速度 / 耗电公式只改这里。 |
+| `ProcessingLayout.java` | 处理机 GUI 的**布局常量与坐标计算**（纯数值）：`MAX_COLUMNS`、`INPUT_SLOT_Y` / `OUTPUT_SLOT_Y` / `PROGRESS_Y`、`PROGRESS_CLICK_X` / `WIDTH`、`baseX` / `baseXMult` / `guiWidth` / `progressX`。屏幕、JEI、自动配方日志和方块实体槽位初始化都读这里，是「处理机界面长什么样」的唯一来源。 |
 
 ### 2.7 `machine.crafter` —— 合成机
 
@@ -215,7 +216,7 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
 | 自动配方规则（哪些物品会生成配方） | `recipe/auto/AutoCrystalRecipes.java` |
 | AE2 压印器配方镜像规则 | `recipe/auto/AutoProcessingRecipes.java` |
 | 增殖机是否把产物送进 ME 网络 | `compat/ae2/Ae2Compat` + `Ae2Output` |
-| GUI 布局 | `client/screen/*Screen.java`（处理机的列坐标常量在 `ProcessingMachineBlockEntity`） |
+| GUI 布局 | `client/screen/` 下的三个屏幕类；处理机列坐标在 `machine/processor/ProcessingLayout.java` |
 | 侧面配置窗口里的按钮 | `client/gui/` + 两个 `GuiSideConfiguration*Mixin` |
 | 新增一个可选模组兼容 | 新建 `compat/<模组>/...`，从 `compat/ae2/Ae2Compat` 的写法（公开门面 + 内部实现 + 运行时检测）抄结构 |
 | 新配方 JSON | `src/main/resources/data/crystal_multiplier/recipe(s)/crystal_multiplication/` 或 `.../processing/`（1.21.1 目录名是单数 `recipe`） |
@@ -271,6 +272,8 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
 | `tools/build.sh` | 1.20.1 的离线 javac 构建链（Gradle 不可用时的兜底） |
 | `tools/check_java.py` | 本地 javac 静态检查（1.20.1 树） |
 | `tools/test_assets.py` / `test_lang.py` / `test_processing_recipes.py` / `test_recipes.py` / `test_datapack_example.py` / `test_multislot.py` | 资源 JSON、语言键、配方镜像、示例数据包、大堆叠的离线测试 |
+| `tools/test_math.py` | 纯计算单元测试：javac 独立编译 `MultiplierMath` / `ProcessingMath`（同时守住「这两个类不能引入 Minecraft 依赖」），断言并行线数 / 批次耗时 / 每 tick 耗能 / 速度卡移位等公式；两版副本必须一致 |
+| `tools/test_arch.py` | 结构守卫：源码里的每个类都在本文件登记过、本文件提到的每个类都真实存在、包名只允许出现在约定模块里、两版目录结构差异只允许白名单内的项 |
 | `tools/api_push.py` / `gh_release.py` / `pull_release.py` / `release*.sh` | 发版脚本（旧本地流程，CI 上线后仅兜底） |
 | `versions/1.21.1/` | 1.21.1 NeoForge 独立 Gradle 工程（moddev 2.0.144） |
 | `build.gradle`（根） | 1.20.1 Forge 工程（ForgeGradle 6），`version` 必须与 1.21.1 的 `mod_version` 同步 |
@@ -290,6 +293,9 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
   - 菜单类跟着各自的机器走（原 `menu/` 包撤销）
   - 客户端：屏幕 → `client/screen`，事件订阅 → `client/event`，提示 → `client/tooltip`
 - 主类 `CrystalMultiplierMod` 从 260~296 行瘦身到入口：注册表整体搬到 `registry/ModRegistry`，并把原来的大 static 块按机器拆成 5 个语义化方法（`registerCrystalMultipliers` / `registerRecipes` / `registerProcessingMachines` / `registerCraftingMachine` / `registerCreativeTab`）。
+- 处理机 GUI 的布局常量与坐标计算抽成 `machine/processor/ProcessingLayout`（屏幕 / JEI / 自动配方日志 / 方块实体共用）。
+- 新增 `tools/test_math.py`（纯计算单元测试）与 `tools/test_arch.py`（结构守卫），并接入 CI。
+- 清理两版未使用的 import（1.20.1 34 处、1.21.1 26 处）。
 - 纯数值计算抽成独立类：`machine/multiplier/MultiplierMath`（并行线数 / 批次耗时 / 每 tick 耗能）、`machine/processor/ProcessingMath`（每列耗时 / 耗能）。方块实体只负责读状态、调计算、写状态。
 - `CrystalSlot` 的文档写清了 1.20.1 / 1.21.1 两种大堆叠实现方式（Mixin vs slot 自带 extra）。
 - 删除死代码：`client/texture/RandomSideTextures`、`client/texture/SideFaceAssignment`（自 2.0.13 起已不再注册动态贴图，两个文件没有任何引用）以及只测它们的 `tools/test_faces.py` 和 CI 里对应的一步。

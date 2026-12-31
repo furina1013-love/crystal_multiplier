@@ -51,6 +51,12 @@ jobs:
         working-directory: ${{ matrix.dir }}
         run: ./gradlew build --no-daemon --stacktrace
 
+      - name: 纯计算单元测试
+        run: python3 tools/test_math.py
+
+      - name: 结构守卫测试
+        run: python3 tools/test_arch.py
+
       - name: 资源 JSON 测试
         if: matrix.set == '1.20.1'
         run: python3 tools/test_assets.py

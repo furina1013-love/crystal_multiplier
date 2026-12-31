@@ -4,7 +4,6 @@ import cn.furina.crystalmultiplier.machine.crafter.CraftingMachineBlockEntity;
 import cn.furina.crystalmultiplier.machine.crafter.CraftingMachineMenu;
 import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.IGuiWrapper;
-import mekanism.client.gui.element.GuiElement;
 import mekanism.client.gui.element.button.MekanismButton;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
