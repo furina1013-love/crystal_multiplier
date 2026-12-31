@@ -50,7 +50,7 @@
 - 前置：**Mekanism 10.4+**、**Applied Energistics 2 (AE2) 15+**
 - 可选：JEI（提供「水晶增殖」配方分类）、ExtendedAE / ExtendedAE Plus、AppliedFlux
 - **客户端与服务端需同版本**（本机器修改了物品数量的网络编码，1.6.0+ 之后不能与旧版混连）
-- 可配置项：`crystalsPerParallel`、`seedSlotCapCeiling`、`maxParallel`、`baseSpeedMultiplier`、`baseEnergyMultiplier`、`maxUpgradeMultiplier`、`ejectEveryTick`、`globalEjectEveryTick`，全部带中英文翻译键，可用 Configured / Forge Config Screens 直接改，改完即时生效。
+- 可配置项：`crystalsPerParallel`、`seedSlotCapCeiling`、`maxParallel`、`baseSpeedMultiplier`、`baseEnergyMultiplier`、`maxUpgradeMultiplier`、`ejectEveryTick`（仅本模组的水晶增殖机），全部带中英文翻译键，可用 Configured / Forge Config Screens 直接改，改完即时生效。
 
 ## 四、可以贴进「注意事项」的几条
 

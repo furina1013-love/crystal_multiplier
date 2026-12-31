@@ -138,8 +138,7 @@ Note: ExtendedAE for 1.20.1 (modid `expatternprovider`) does not ship `entro_cry
 | `baseEnergyMultiplier` | 0.5 | Global base energy multiplier (0.5 = half cost) |
 | `maxUpgradeMultiplier` | 10 | Same option as Mekanism's `general.maxUpgradeMultiplier`: effect = value ^ (installed / possible) |
 | `upgradeCardsPerStep` | 8 | Cards per multiplier step; 8 matches the vanilla per-type cap, addons that raise the cap keep stacking beyond it |
-| `ejectEveryTick` | **true** | This machine only: push the finished products out of the output slots every tick instead of Mekanism's 10 tick interval (crafting speed untouched) |
-| `globalEjectEveryTick` | **false** | The same per tick item ejection for every Mekanism machine (own machines, factories, addons); crafting speed untouched |
+| `ejectEveryTick` | **true** | This machine only (the Crystal Multiplier): push the finished products out of the output slots every tick instead of Mekanism's 10 tick interval (crafting speed untouched). Other Mekanism machines are not affected |
 | （none） | - | AE output is a **per-machine** switch now: the `AE` button in the machine's side configuration window; products go straight into the ME network instead of the output slots |
 
 Every key carries translation keys (`crystal_multiplier.configuration.machine.<key>` plus a matching `.tooltip`, section title

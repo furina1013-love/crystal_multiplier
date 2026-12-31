@@ -130,8 +130,7 @@ A = Mekanism 合金标签、C = Forge 电路标签、I = 锭标签、X = 钢机�
 | `baseEnergyMultiplier` | 0.5 | 全局基础耗电倍率（0.5 = 耗电减半） |
 | `maxUpgradeMultiplier` | 10 | 与 Mekanism 的 `general.maxUpgradeMultiplier` 同款：效果 = 该值^(已装/可装) |
 | `upgradeCardsPerStep` | 8 | 多少张卡算一个倍率台阶；默认 8 与 Mek 原版单类卡上限一致，附属提高上限后继续叠加 |
-| `ejectEveryTick` | true | 产物槽每 tick 往相邻容器 / 管道弹一次（Mek 默认 10 tick 一次），不影响生产速度 |
-| `globalEjectEveryTick` | false | 所有 Mekanism 机器都每 tick 弹一次产物，不影响生产速度 |
+| `ejectEveryTick` | true | 仅本模组的水晶增殖机：产物槽每 tick 往相邻容器 / 管道弹一次（Mek 默认 10 tick 一次），不影响生产速度；其它 Mekanism 机器不受影响 |
 
 每个键都带翻译键（`crystal_multiplier.configuration.machine.<键名>` 与同名 `.tooltip`，段标题是 `crystal_multiplier.configuration.machine`），
 所以 **Configured**、**Forge Config Screens** 等界面模组会直接显示中文名称与说明；所有值都在运行时实时读取，改完立刻生效。
