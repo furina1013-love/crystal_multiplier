@@ -14,7 +14,7 @@
 - 新增根目录 `ARCHITECTURE.md`：每个包 / 每个类 / 每个资源文件的职责索引，改代码前先看它。
 - 注册名、NBT 键、配置键、语言键、配方 id 全部不变，旧存档与配置兼容。
 
-**本地验证**：CI 两版构建 + 全部离线检查通过（含新增的 `test_math.py` / `test_arch.py`）；1.21.1 全量 javac 编译通过；用 CI 产出的 1.20.1 jar 在真实 Forge 专用服上跑通 `test_recipes.py`（模组加载、配方镜像 3 条）与 `test_processing_recipes.py` 集成检查（压印器配方镜像 1 条）。
+**本地验证**：CI 两版构建 + 全部离线检查通过（含新增的 `test_math.py` / `test_arch.py`）；1.21.1 全量 javac 编译通过；用 CI 产出的 1.20.1 jar 在真实 Forge 专用服上跑通 `test_recipes.py`（模组加载、配方镜像 3 条）、`test_processing_recipes.py` 集成检查（压印器配方镜像 1 条）以及 `test_multislot.py`（基础档 3 个输入列、喂入 20 个留在第一列、日志无本模组异常；测试里过时的「平分到三列」断言已按 2.0.15 起的每列独立槽位改写）。
 
 ## 2.1.1 — 2026-12-19
 
