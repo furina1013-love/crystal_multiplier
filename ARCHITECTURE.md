@@ -155,7 +155,7 @@ mixin → 原版 / Mekanism 内部（不依赖本模组业务逻辑）
 
 | 文件 | 干什么的 |
 | --- | --- |
-| `EjectorMixin.java` | 让机器的 ejector 每 tick 都尝试弹出（Mekanism 内部带 tickDelay）。 |
+| `EjectorMixin.java` | 只对本模组的水晶增殖机生效：`ejectEveryTick` 开启时把 Mekanism ejector 的 `tickDelay` 清零（默认 10 tick 弹一次）。其它 Mekanism 机器不受影响。 |
 | `GuiElementAccessor.java` | accessor mixin：暴露 `GuiElement#addChild`，给 `CrystalChildAdder` 实现。 |
 | `GuiSideConfigurationMixin.java` | 往 Mekanism 侧面配置窗口里加增殖机的 AE 开关那个按钮（1.20.1 / 1.21.1 签名不同，两版各一份）。 |
 | `GuiSideConfigurationProcessingMixin.java` | 同上，处理机的按钮。 |

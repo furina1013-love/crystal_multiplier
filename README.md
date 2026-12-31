@@ -63,12 +63,11 @@
 | `maxUpgradeMultiplier` | **10** | 与 Mekanism 自己的 `general.maxUpgradeMultiplier` 完全同款：升级效果 = 该值 ^ (已装卡数 / 可装卡数)，10 就是 Mek 官方默认值 |
 | `upgradeCardsPerStep` | **8** | 多少张同类升级卡算一个倍率台阶；默认 8 = Mek 原版单类卡上限，**附属提高上限后会继续叠加**（16 张 = 底数²，24 张 = 底数³） |
 | `ejectEveryTick` | **true** | 本机开关：产物槽每 tick 往相邻容器 / 管道弹一次（Mekanism 默认 10 tick 一次）。**不影响生产速度** |
-| `globalEjectEveryTick` | **false** | 全局开关：所有 Mekanism 机器（本体机器、工厂、附属机械）的产物槽都每 tick 弹一次。**不影响生产速度** |
 | （无） | - | AE 输出改成**按机器**的开关：机器的侧面配置窗口右上角 `AE` 按钮，开启后产物直连 ME 网络，不再经过产物槽 |
 
-「每 tick 出产物」分成两个独立开关：`ejectEveryTick` 只管本机器，**默认开启**；`globalEjectEveryTick` 通过 `EjectorMixin`
-把同一条规则施加给**所有 Mekanism 机器**（本体机器、工厂、附属机械），**默认关闭**。两者做的都是把 Mek 内部 `tickDelay`
-（默认 10 tick 的弹出冷却）清零：**不改变生产速度**，只让已经做好的成品更早离开机器。
+「每 tick 出产物」只有 `ejectEveryTick` 一个开关（**默认开启**），通过 `EjectorMixin` 只作用于本模组的水晶增殖机：
+把 Mek 内部的 `tickDelay`（默认 10 tick 的弹出冷却）清零，**不改变生产速度**，只让已经做好的成品更早离开机器。
+其它 Mekanism 机器（本体机器、工厂、附属机械）的弹出间隔不受本模组影响，保持默认 10 tick。
 
 ### 产物回 AE 网络（AE2）
 

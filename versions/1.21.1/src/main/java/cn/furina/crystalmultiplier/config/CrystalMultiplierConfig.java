@@ -36,7 +36,6 @@ public final class CrystalMultiplierConfig {
     public static final ModConfigSpec.IntValue MAX_UPGRADE_MULTIPLIER;
     public static final ModConfigSpec.IntValue UPGRADE_CARDS_PER_STEP;
     public static final ModConfigSpec.BooleanValue EJECT_EVERY_TICK;
-    public static final ModConfigSpec.BooleanValue GLOBAL_EJECT_EVERY_TICK;
     /** Numbers the auto generated (code side) recipes use when nothing overrides them. */
     public static final ModConfigSpec.IntValue DEFAULT_CRYSTAL_ENERGY_PER_TICK;
     public static final ModConfigSpec.IntValue DEFAULT_CRYSTAL_TICKS;
@@ -111,13 +110,6 @@ public final class CrystalMultiplierConfig {
                         "Crafting speed is not touched by this option. Default true.")
                 .translation(LANG_PREFIX + ".ejectEveryTick")
                 .define("ejectEveryTick", true);
-
-        GLOBAL_EJECT_EVERY_TICK = builder
-                .comment("The same per tick ejection for every Mekanism machine (own machines, the factory",
-                        "family and addon machines), instead of the default 10 tick interval.",
-                        "Crafting speed is not touched by this option. Default false.")
-                .translation(LANG_PREFIX + ".globalEjectEveryTick")
-                .define("globalEjectEveryTick", false);
 
         UPGRADE_CARDS_PER_STEP = builder
                 .comment("How many upgrade cards of one kind make up one full multiplier step.",
@@ -275,11 +267,6 @@ public final class CrystalMultiplierConfig {
     /** Push the finished products out of the output slots every tick, our machine only. On by default. */
     public static boolean ejectEveryTick() {
         return boolOr(EJECT_EVERY_TICK, true);
-    }
-
-    /** The same per tick ejection for every Mekanism machine. Off by default. */
-    public static boolean globalEjectEveryTick() {
-        return boolOr(GLOBAL_EJECT_EVERY_TICK, false);
     }
 
     /** FE/t of a recipe generated in code. Read once per recipe reload. */

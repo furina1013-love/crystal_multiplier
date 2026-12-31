@@ -20,10 +20,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * per ejection for chemicals/fluids/energy), so a mixin is required for the "every tick" feature.
  * Zeroing the counter at the head of the tick makes the machine eject on every single tick.</p>
  *
- * <p>Which machines are affected depends on the owner tile: our own Crystal Multiplier follows
- * {@code machine.ejectEveryTick} (on by default), every other Mekanism machine follows
- * {@code machine.globalEjectEveryTick} (off by default). Non item transmission types never used the
- * counter in the first place, so they are untouched either way. Crafting speed is not changed.</p>
+ * <p>Only our own Crystal Multiplier is affected, and only when {@code machine.ejectEveryTick}
+ * (on by default) is on. Every other Mekanism machine - the vanilla machines, factories and addon
+ * machines - keeps its default 10 tick interval; this mixin never touches them. Non item
+ * transmission types never used the counter in the first place.</p>
  *
  * <p>1.21.1 note: this needs a mixin config; the build has to register it (the mods.toml
  * {@code [[mixins]]} block plus the moddev/mixin gradle wiring) - see the accompanying
@@ -40,10 +40,8 @@ public abstract class EjectorMixin {
 
     @Inject(method = "tickServer", at = @At("HEAD"), remap = false)
     private void crystal$ejectEveryTick(CallbackInfo ci) {
-        boolean perTick = this.tile instanceof CrystalMultiplierBlockEntity
-                ? CrystalMultiplierConfig.ejectEveryTick()
-                : CrystalMultiplierConfig.globalEjectEveryTick();
-        if (perTick) {
+        // 只动本模组的水晶增殖机：其它 Mekanism 机器（本体 / 工厂 / 附属）保持默认 10 tick 间隔。
+        if (this.tile instanceof CrystalMultiplierBlockEntity && CrystalMultiplierConfig.ejectEveryTick()) {
             this.tickDelay = 0;
         }
     }
