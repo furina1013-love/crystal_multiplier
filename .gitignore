@@ -14,3 +14,5 @@ versions/*/.gradle/
 versions/*/run/
 versions/*/libs/
 versions/*/dist/*.jar
+__pycache__/
+*.pyc
