@@ -2,8 +2,9 @@
 """Places a processing machine on a real server, feeds it through a hopper and checks the slots.
 
 The point of the test is the behaviour that broke twice in game: the machine must expose one input
-slot per tier column (3/5/7/9) and must spread an incoming stack evenly over them. It also checks
-that placing the block does not throw, which is what left the tile broken before.
+slot per tier column (3/5/7/9). Since 2.0.15 the columns are independent (no more rebalancing), so a
+stack fed through the item handler stays in the first column. It also checks that placing the
+block does not throw, which is what left the tile broken before.
 """
 import argparse
 import json
@@ -176,12 +177,16 @@ def main():
             counts = [count for _, item, count in slots if item == "minecraft:gold_ingot"]
             if not counts:
                 raise SystemExit("FAIL: nothing reached the machine; raw=" + data[:400])
-            if len(counts) < 3:
-                raise SystemExit("FAIL: only %d input slot(s) used, expected 3" % len(counts))
-            spread = max(counts) - min(counts)
-            if spread > 2:
-                raise SystemExit("FAIL: items are not spread evenly: " + str(counts))
-            print("PASS multislot: %d input slots, counts=%s" % (len(counts), counts))
+            match = re.search(r"slots=(\d+)", fed)
+            declared = int(match.group(1)) if match else -1
+            if declared != 3:
+                raise SystemExit("FAIL: basic tier should expose 3 input columns, debug reports %s" % declared)
+            if sum(counts) != 20:
+                raise SystemExit("FAIL: fed 20 ingots but the machine holds %d" % sum(counts))
+            # 2.0.15 起每列一个独立输入槽，不再把一摞物品平分到各列：20 个应全部留在第一列。
+            if len(counts) != 1 or counts[0] != 20:
+                raise SystemExit("FAIL: feed should stay in the first column, got " + str(counts))
+            print("PASS multislot: 3 input columns, feed stays in column 1 (%s)" % counts)
         finally:
             for command in ("forceload remove all", "stop"):
                 try:
@@ -196,10 +201,24 @@ def main():
 
         with open(log_path, encoding="utf-8", errors="replace") as handle:
             text = handle.read()
+        # 沙箱里的专用服没有外网，原版的 Yggdrasil 公钥请求每次都会抛
+        # AuthenticationUnavailableException；先把它那一整段堆栈过滤掉再查。
+        kept = []
+        skipping = False
+        for line in text.splitlines():
+            if skipping:
+                if line.startswith((" ", "	")) or line.startswith("Caused by:") or line.startswith("Suppressed:"):
+                    continue
+                skipping = False
+            if "authlib" in line or "Yggdrasil" in line or "AuthenticationUnavailableException" in line:
+                skipping = True
+                continue
+            kept.append(line)
+        filtered = chr(10).join(kept)
         for marker in ("Exception", "Failed to create block entity", "Ticking block entity"):
-            if marker in text:
+            if marker in filtered:
                 raise SystemExit("FAIL: server log contains %r" % marker)
-        print("PASS no exceptions in the server log")
+        print("PASS no unexpected exceptions in the server log (Yggdrasil offline noise ignored)")
     finally:
         if process is not None and process.poll() is None:
             try:
