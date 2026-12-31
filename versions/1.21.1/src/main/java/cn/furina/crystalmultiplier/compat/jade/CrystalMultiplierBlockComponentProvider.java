@@ -1,7 +1,7 @@
 package cn.furina.crystalmultiplier.compat.jade;
 
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
-import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
+import cn.furina.crystalmultiplier.machine.multiplier.CrystalMultiplierBlockEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -10,6 +10,7 @@ import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
+import cn.furina.crystalmultiplier.machine.common.CrystalTier;
 
 /**
  * Jade tooltip for every crystal multiplier tier.

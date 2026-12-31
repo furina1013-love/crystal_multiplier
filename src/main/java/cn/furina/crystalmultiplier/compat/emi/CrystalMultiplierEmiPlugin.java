@@ -1,7 +1,9 @@
 package cn.furina.crystalmultiplier.compat.emi;
 
+import cn.furina.crystalmultiplier.registry.ModRegistry;
+
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
-import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
+import cn.furina.crystalmultiplier.recipe.CrystalMultiplicationRecipe;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
@@ -31,7 +33,7 @@ public class CrystalMultiplierEmiPlugin implements EmiPlugin {
         registry.addCategory(category);
 
         // Every tier is a valid workstation for the category.
-        for (var block : CrystalMultiplierMod.TIER_BLOCKS) {
+        for (var block : ModRegistry.TIER_BLOCKS) {
             registry.addWorkstation(category, EmiStack.of(block.getItemStack()));
         }
 
@@ -43,8 +45,8 @@ public class CrystalMultiplierEmiPlugin implements EmiPlugin {
     }
 
     private static ItemStack anyMachine() {
-        return CrystalMultiplierMod.TIER_BLOCKS.isEmpty()
+        return ModRegistry.TIER_BLOCKS.isEmpty()
                 ? ItemStack.EMPTY
-                : CrystalMultiplierMod.TIER_BLOCKS.get(0).getItemStack();
+                : ModRegistry.TIER_BLOCKS.get(0).getItemStack();
     }
 }

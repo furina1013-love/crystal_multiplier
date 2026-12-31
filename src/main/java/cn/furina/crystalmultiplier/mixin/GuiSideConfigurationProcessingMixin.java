@@ -2,7 +2,7 @@ package cn.furina.crystalmultiplier.mixin;
 
 import cn.furina.crystalmultiplier.client.gui.CrystalChildAdder;
 import cn.furina.crystalmultiplier.client.gui.ProcessingAeOutputButton;
-import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
+import cn.furina.crystalmultiplier.machine.processor.ProcessingMachineBlockEntity;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.window.GuiSideConfiguration;
 import mekanism.common.tile.base.TileEntityMekanism;

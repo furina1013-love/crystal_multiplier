@@ -1,7 +1,7 @@
 package cn.furina.crystalmultiplier.client.gui;
 
-import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
-import cn.furina.crystalmultiplier.menu.ProcessingMachineMenu;
+import cn.furina.crystalmultiplier.machine.processor.ProcessingMachineBlockEntity;
+import cn.furina.crystalmultiplier.machine.processor.ProcessingMachineMenu;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.button.MekanismButton;
 import net.minecraft.ChatFormatting;

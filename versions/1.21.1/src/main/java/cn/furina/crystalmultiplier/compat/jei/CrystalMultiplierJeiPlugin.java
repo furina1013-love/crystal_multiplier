@@ -1,11 +1,13 @@
 package cn.furina.crystalmultiplier.compat.jei;
 
+import cn.furina.crystalmultiplier.registry.ModRegistry;
+
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
-import cn.furina.crystalmultiplier.client.CrystalMultiplierScreen;
-import cn.furina.crystalmultiplier.client.ProcessingMachineScreen;
-import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
-import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
-import cn.furina.crystalmultiplier.content.ProcessingRecipe;
+import cn.furina.crystalmultiplier.client.screen.CrystalMultiplierScreen;
+import cn.furina.crystalmultiplier.client.screen.ProcessingMachineScreen;
+import cn.furina.crystalmultiplier.machine.processor.ProcessingMachineBlockEntity;
+import cn.furina.crystalmultiplier.recipe.CrystalMultiplicationRecipe;
+import cn.furina.crystalmultiplier.recipe.ProcessingRecipe;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
@@ -116,7 +118,7 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
         for (ItemStack stack : machineStacks()) {
             registration.addRecipeCatalyst(stack, CrystalMultiplicationRecipeCategory.RECIPE_TYPE);
         }
-        for (var block : CrystalMultiplierMod.PROCESSING_BLOCKS) {
+        for (var block : ModRegistry.PROCESSING_BLOCKS) {
             registration.addRecipeCatalyst(new ItemStack(block.asItem()), ProcessingRecipeCategory.RECIPE_TYPE);
         }
     }

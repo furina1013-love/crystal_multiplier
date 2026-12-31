@@ -1,7 +1,7 @@
 package cn.furina.crystalmultiplier.mixin;
 
 import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
-import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
+import cn.furina.crystalmultiplier.machine.multiplier.CrystalMultiplierBlockEntity;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.component.TileComponentEjector;
 import org.spongepowered.asm.mixin.Mixin;

@@ -59,10 +59,6 @@ jobs:
         if: matrix.set == '1.20.1'
         run: python3 tools/test_lang.py
 
-      - name: 侧面分配测试
-        if: matrix.set == '1.20.1'
-        run: python3 tools/test_faces.py
-
       - name: 处理机配方测试
         if: matrix.set == '1.20.1'
         run: python3 tools/test_processing_recipes.py

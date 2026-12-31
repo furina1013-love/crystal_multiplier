@@ -1,6 +1,6 @@
 package cn.furina.crystalmultiplier.compat.ae2;
 
-import cn.furina.crystalmultiplier.content.AeOutputCapable;
+import cn.furina.crystalmultiplier.compat.ae2.AeOutputCapable;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import net.neoforged.fml.ModList;

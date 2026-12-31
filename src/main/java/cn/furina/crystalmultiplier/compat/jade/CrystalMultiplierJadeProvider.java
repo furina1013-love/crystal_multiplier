@@ -1,7 +1,7 @@
 package cn.furina.crystalmultiplier.compat.jade;
 
-import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
-import cn.furina.crystalmultiplier.content.CrystalTier;
+import cn.furina.crystalmultiplier.machine.multiplier.CrystalMultiplierBlockEntity;
+import cn.furina.crystalmultiplier.machine.common.CrystalTier;
 import java.util.Locale;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;

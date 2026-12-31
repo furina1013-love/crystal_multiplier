@@ -3,6 +3,19 @@
 > 每个版本的更新内容都写在这里。发布 Release 时，流水线会自动取对应版本的这一段作为 Release 正文，
 > 所以这里写的就是玩家在 GitHub 上看到的内容。更早的版本见 README 的更新记录。
 
+## 2.2.0 — 2026-12-31
+
+**代码结构重构（行为不变）。**
+
+- 拆掉 `content/` 大杂烩包，按模块归位：三台机器各占 `machine/multiplier` / `machine/processor` / `machine/crafter`，档位枚举去 `machine/common`，配方数据类型去 `recipe/`，自动配方生成去 `recipe/auto/`，AE 输出接口去 `compat/ae2/`，调试类去 `debug/`，菜单类跟着各自的机器走；客户端拆成 `client/screen`、`client/event`、`client/tooltip`。
+- 主类 `CrystalMultiplierMod` 只留入口；所有注册表搬到 `registry/ModRegistry`，原来的大 static 块按机器拆成 5 个语义化方法（`registerCrystalMultipliers` / `registerRecipes` / `registerProcessingMachines` / `registerCraftingMachine` / `registerCreativeTab`）。
+- 纯数值计算抽成独立类：`machine/multiplier/MultiplierMath`（并行线数 / 批次耗时 / 每 tick 耗能）、`machine/processor/ProcessingMath`（每列耗时 / 耗能），方块实体只负责读状态、调计算、写状态。
+- 删除死代码：`client/texture/RandomSideTextures`、`client/texture/SideFaceAssignment`（2.0.13 起已不生效）及只测它们的 `tools/test_faces.py` 和 CI 里对应的一步。
+- 新增根目录 `ARCHITECTURE.md`：每个包 / 每个类 / 每个资源文件的职责索引，改代码前先看它。
+- 注册名、NBT 键、配置键、语言键、配方 id 全部不变，旧存档与配置兼容。
+
+**本地验证**：1.21.1 全量 javac 编译通过（68 个类）；两版构建由 GitHub Actions 验证。
+
 ## 2.1.1 — 2026-12-19
 
 **合成机与处理机的反馈修复。**

@@ -1,7 +1,7 @@
 package cn.furina.crystalmultiplier.compat.emi;
 
 import cn.furina.crystalmultiplier.config.CrystalMultiplierConfig;
-import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
+import cn.furina.crystalmultiplier.recipe.CrystalMultiplicationRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.stack.EmiIngredient;

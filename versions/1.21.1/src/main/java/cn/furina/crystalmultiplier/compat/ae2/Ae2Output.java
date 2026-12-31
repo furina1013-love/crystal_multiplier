@@ -9,7 +9,7 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.networking.storage.IStorageService;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.storage.MEStorage;
-import cn.furina.crystalmultiplier.content.AeOutputCapable;
+import cn.furina.crystalmultiplier.compat.ae2.AeOutputCapable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;

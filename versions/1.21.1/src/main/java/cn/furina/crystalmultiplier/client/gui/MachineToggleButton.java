@@ -1,7 +1,7 @@
 package cn.furina.crystalmultiplier.client.gui;
 
-import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
-import cn.furina.crystalmultiplier.menu.CrystalMultiplierMenu;
+import cn.furina.crystalmultiplier.machine.multiplier.CrystalMultiplierBlockEntity;
+import cn.furina.crystalmultiplier.machine.multiplier.CrystalMultiplierMenu;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.button.MekanismButton;
 import net.minecraft.client.Minecraft;

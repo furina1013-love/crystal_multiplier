@@ -1,5 +1,7 @@
 # 水晶增殖机 (Crystal Multiplier) — Minecraft 1.20.1 Forge
 
+> 代码结构索引（哪个文件是干什么的）见根目录 [`ARCHITECTURE.md`](ARCHITECTURE.md)，改代码前先看它。
+
 ## 设计目标（来自需求）
 
 - **配方不消耗材料**：种子槽里的水晶只作为「识别用配料」，永不消耗、只要求存在。
@@ -241,7 +243,6 @@ AE2 的物品只用注册名（`ae2:certus_quartz_crystal` 等）与标签访问
 
 | 脚本 | 覆盖内容 | 运行方式 |
 | --- | --- | --- |
-| `tools/test_faces.py` | 五个非正面面的分配：五面都填满、候选 ≥ 5 时不重复、不足 5 张才重复、同一随机种子结果稳定、索引不越界。它会用 javac 直接编译发布用的 `SideFaceAssignment.java`（无 Minecraft 依赖），并检查两版副本一致 | `python3 tools/test_faces.py`（可加 `--java <JDK 目录>`） |
 | `tools/test_lang.py` | 语言文件：中英键对齐、两版文件一致、没有未翻译的值、每条中文都必须含中文，并报告可疑的英文单词 | `python3 tools/test_lang.py` |
 | `tools/test_processing_recipes.py` | 处理机四条内置电路板配方；可选启动真实服务器，验证附属压印器配方只镜像无底部材料的可压印配方 | `python3 tools/test_processing_recipes.py`（可加 `--jar <1.20.1 jar> --server /root/mcserver`） |
 | `tools/test_recipes.py` | 配方动态镜像：往真实专用服塞一批带标签的数据包配方（该镜像的 3 条 / 不该镜像的 4 条：物品不存在、缺 output、类型不匹配、目录外的），启动后读日志断言镜像集合完全一致 | `python3 tools/test_recipes.py --jar <1.20.1 的 jar> --server /root/mcserver` |

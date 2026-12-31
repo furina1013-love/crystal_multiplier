@@ -1,7 +1,7 @@
 package cn.furina.crystalmultiplier.compat.jade;
 
-import cn.furina.crystalmultiplier.content.CrystalMultiplierBlock;
-import cn.furina.crystalmultiplier.content.CrystalMultiplierBlockEntity;
+import cn.furina.crystalmultiplier.machine.multiplier.CrystalMultiplierBlock;
+import cn.furina.crystalmultiplier.machine.multiplier.CrystalMultiplierBlockEntity;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.IWailaPlugin;

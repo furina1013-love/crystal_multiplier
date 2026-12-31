@@ -1,11 +1,13 @@
 package cn.furina.crystalmultiplier.compat.jei;
 
+import cn.furina.crystalmultiplier.registry.ModRegistry;
+
 import cn.furina.crystalmultiplier.CrystalMultiplierMod;
-import cn.furina.crystalmultiplier.client.CrystalMultiplierScreen;
-import cn.furina.crystalmultiplier.client.ProcessingMachineScreen;
-import cn.furina.crystalmultiplier.content.ProcessingMachineBlockEntity;
-import cn.furina.crystalmultiplier.content.CrystalMultiplicationRecipe;
-import cn.furina.crystalmultiplier.content.ProcessingRecipe;
+import cn.furina.crystalmultiplier.client.screen.CrystalMultiplierScreen;
+import cn.furina.crystalmultiplier.client.screen.ProcessingMachineScreen;
+import cn.furina.crystalmultiplier.machine.processor.ProcessingMachineBlockEntity;
+import cn.furina.crystalmultiplier.recipe.CrystalMultiplicationRecipe;
+import cn.furina.crystalmultiplier.recipe.ProcessingRecipe;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,13 +33,13 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
     private static final ResourceLocation PLUGIN_UID = new ResourceLocation("crystal_multiplier", "jei_plugin");
 
     private static ItemStack anyMachine() {
-        return CrystalMultiplierMod.TIER_BLOCKS.isEmpty() ? ItemStack.EMPTY : CrystalMultiplierMod.TIER_BLOCKS.get(0).getItemStack();
+        return ModRegistry.TIER_BLOCKS.isEmpty() ? ItemStack.EMPTY : ModRegistry.TIER_BLOCKS.get(0).getItemStack();
     }
 
     private static ItemStack anyProcessingMachine() {
-        return CrystalMultiplierMod.PROCESSING_BLOCK == null
+        return ModRegistry.PROCESSING_BLOCK == null
                 ? ItemStack.EMPTY
-                : CrystalMultiplierMod.PROCESSING_BLOCK.getItemStack();
+                : ModRegistry.PROCESSING_BLOCK.getItemStack();
     }
 
     @Override
@@ -75,10 +77,10 @@ public class CrystalMultiplierJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        for (var block : CrystalMultiplierMod.TIER_BLOCKS) {
+        for (var block : ModRegistry.TIER_BLOCKS) {
             registration.addRecipeCatalyst(block.getItemStack(), CrystalMultiplicationRecipeCategory.RECIPE_TYPE);
         }
-        for (var block : CrystalMultiplierMod.PROCESSING_BLOCKS) {
+        for (var block : ModRegistry.PROCESSING_BLOCKS) {
             registration.addRecipeCatalyst(block.getItemStack(), ProcessingRecipeCategory.RECIPE_TYPE);
         }
     }
